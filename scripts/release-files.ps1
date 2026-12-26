@@ -3,15 +3,15 @@ param([Parameter(Mandatory)][string]$Payload,[Parameter(Mandatory)][string]$Sour
 $ErrorActionPreference='Stop'
 $root=(Get-Location).Path
 $base=Join-Path (Split-Path $Payload) 'public'
-$allowed=@('.rs','.cs','.csproj','.props','.toml','.json','.js','.html','.css','.ico','.svg','.md','.lock','.txt','.ps1','.nsi','.cjs','')
+$allowed=@('.rs','.cs','.csproj','.props','.toml','.json','.js','.html','.css','.ico','.svg','.md','.lock','.txt','.ps1','.nsi','.cjs','.png','.yml','')
 $files=@(Get-ChildItem crates,ui,devices,docs,licenses,examples,third-party -Recurse -File)
-$files+=@(Get-Item global.json,THIRD_PARTY_NOTICES.md,service/*.cs,service/*.csproj,service/packages.lock.json,scripts/*.ps1,tests/managed/*.cs,tests/managed/*.csproj,tests/managed/*.json,PLUGIN_COMPATIBILITY.md,scripts/Tabbi.nsi,Cargo.toml,Cargo.lock,dev.ps1,LICENSE,NOTICE.md,README.md,README.ru.md,FEATURE_PARITY.md,ARCHITECTURE.md,SECURITY.md,COMPATIBILITY.md,MIGRATION.md,CONTRIBUTING.md,ROADMAP.md,CHANGELOG.md)
+$files+=@(Get-Item .github/workflows/windows.yml,.github/actions/windows/action.yml,global.json,CREDITS.md,CODE_OF_CONDUCT.md,SUPPORT.md,deny.toml,rustfmt.toml,scripts/*.cjs,THIRD_PARTY_NOTICES.md,service/*.cs,service/*.csproj,service/packages.lock.json,scripts/*.ps1,tests/managed/*.cs,tests/managed/*.csproj,tests/managed/*.json,PLUGIN_COMPATIBILITY.md,scripts/Tabbi.nsi,Cargo.toml,Cargo.lock,dev.ps1,LICENSE,NOTICE.md,README.md,README.ru.md,FEATURE_PARITY.md,ARCHITECTURE.md,SECURITY.md,COMPATIBILITY.md,MIGRATION.md,CONTRIBUTING.md,ROADMAP.md,CHANGELOG.md)
 foreach($file in $files){
  $name=[IO.Path]::GetRelativePath($root,$file.FullName)
  if($name -match '(^|[\\/])(\.\.|\.env.*|bin[\\/]Release|obj|target|private|internal|settings\.json|credentials.*|secrets.*|auth\.json|\.git)([\\/]|$)' -or
     $file.Extension -notin $allowed -or (!$file.Extension -and $file.Name -ne 'LICENSE') -or
     $file.Attributes -band [IO.FileAttributes]::ReparsePoint -or $file.Length -gt 5MB){throw "Unexpected source entry $name"}
- if($file.Extension -ne '.ico' -and [IO.File]::ReadAllText($file.FullName) -cmatch '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----[ \r\n]+[A-Za-z0-9+/]{20}|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z0-9]{16}'){throw "Potential secret in $name"}
+ if($file.Extension -notin '.ico','.png' -and [IO.File]::ReadAllText($file.FullName) -cmatch '-----BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY-----[ \r\n]+[A-Za-z0-9+/]{20}|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z0-9]{16}'){throw "Potential secret in $name"}
  $to=Join-Path $base $name
  [IO.Directory]::CreateDirectory((Split-Path $to))|Out-Null
  Copy-Item -LiteralPath $file.FullName -Destination $to

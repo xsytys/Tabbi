@@ -26,8 +26,10 @@ jobs:
       - uses: ./.github/actions/windows
       - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87
         with:
-          tool: cargo-audit
+          tool: cargo-audit@0.23.0,cargo-deny@0.22.3
       - run: cargo audit
+      - run: cargo deny check
+      - run: cargo check --locked --workspace --all-targets
       - name: Pinned OTD plugin runtime and managed tests
         run: |
           . ./dev.ps1
@@ -85,6 +87,8 @@ jobs:
         shell: pwsh
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -107,8 +111,13 @@ jobs:
           TABBI_UPDATE_PFX_BASE64: ${{ secrets.TABBI_UPDATE_PFX_BASE64 }}
           TABBI_UPDATE_PASSWORD: ${{ secrets.TABBI_UPDATE_PASSWORD }}
         run: ./scripts/ci-release.ps1 -Tag $env:GITHUB_REF_NAME -Revision $env:GITHUB_RUN_NUMBER
-      - name: Publish verified files followed by channel pointer
+      - name: Attest the signed artifacts
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6
+        with:
+          subject-path: 'build/publish/*'
+      - name: Prepare the draft and advance the channel only for an approved tag
         env:
+          APPROVED_TAG: ${{ vars.TABBI_APPROVED_TAG }}
           GH_TOKEN: ${{ github.token }}
         run: |
           $tag=$env:GITHUB_REF_NAME
@@ -130,26 +139,23 @@ jobs:
             if((Get-TabbiOrder $current.version) -ge (Get-TabbiOrder $manifest.version)){throw 'Refusing channel downgrade'}
           }
           $files=@(Get-ChildItem $out -File|Select-Object -ExpandProperty FullName)
-          $extra=if($manifest.channel -eq 'beta'){@('--prerelease','--latest=false')}else{@('--latest')}
-          $base="https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/Tabbi-$($manifest.version)"
-          $notes=@(
-            "## Windows 10 and 11 · x64"
-            ""
-            "**[Download Setup]($base-Setup-x64.exe)** · [Portable ZIP]($base-Portable-x64.zip) · [Portable for .NET 10]($base-Portable-Net10-x64.zip)"
-            ""
-            "Choose Setup for a desktop shortcut. Choose Portable to keep your profiles next to the app. The smaller Net10 package requires the system-wide .NET 10 x64 runtime."
-            ""
-            "[Getting started in 10 languages](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/README.md) · [Инструкция на русском](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/README.ru.md) · [Tested plugins](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/PLUGIN_COMPATIBILITY.md)"
-            ""
-            "## Changes"
-            ""
-            ($manifest.notes -replace '\A[^\r\n]+[\r\n]+','')
-            ""
-            "The other assets are for the updater and integrity checks. Update metadata is signed. The EXE files have no Authenticode signature. See SHA256SUMS.txt for file hashes."
-          )
-          [IO.File]::WriteAllLines("$PWD/build/notes.md",$notes)
-          gh release create $tag --verify-tag --title "Tabbi $tag" --notes-file build/notes.md @extra @files
-          if($LASTEXITCODE){throw 'Version publish'}
+          $preview=($manifest.channel -eq 'beta')
+          ./scripts/release-notes.ps1 -Folder $out -Output build/notes.md
+          $state=gh release view $tag --json isDraft --jq '.isDraft' 2>$null
+          if($LASTEXITCODE){
+            gh release create $tag --verify-tag --draft --prerelease=$preview --title "Tabbi $tag" --notes-file build/notes.md @files
+            if($LASTEXITCODE){throw 'Draft release'}
+          }else{
+            if($state -ne 'true'){throw 'Release already published'}
+            gh release edit $tag --target $env:GITHUB_SHA --prerelease=$preview --notes-file build/notes.md
+            if($LASTEXITCODE){throw 'Draft notes'}
+            gh release upload $tag @files --clobber
+            if($LASTEXITCODE){throw 'Draft assets'}
+          }
+          if($env:APPROVED_TAG -cne $tag){Write-Output 'Draft ready for review';exit 0}
+          $latest=!$preview
+          gh release edit $tag --draft=false --latest=$latest
+          if($LASTEXITCODE){throw 'Release publish'}
           if(!$exists){
             gh release create $channel --target $env:GITHUB_SHA --prerelease --latest=false --title "Tabbi $channel" --notes 'Signed update channel' "$out/release.json" "$out/release.p7m" "$out/release-net10.p7m"
             if($LASTEXITCODE){throw 'Channel publish'}

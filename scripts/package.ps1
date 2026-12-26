@@ -101,6 +101,8 @@ if(!$SkipSmoke){
  } finally {$locked.Dispose()}
  $upgrade=Start-Process -WindowStyle Hidden -FilePath $setup -ArgumentList "/S /TESTONLY /D=$test" -PassThru -Wait
  if($upgrade.ExitCode){throw 'Upgrade failed'}
+ $uninstall=Start-Process -WindowStyle Hidden -FilePath "$test\Uninstall.exe" -ArgumentList "/S /TESTONLY _?=$test" -PassThru -Wait
+ if($uninstall.ExitCode -or (Test-Path "$test\Tabbi.exe") -or (Test-Path "$test\tabbi-cli.exe") -or (Test-Path "$test\Tabbi.Service.exe")){throw 'Staged removal failed'}
  $unpacked=Join-Path $dir portable
  Expand-Archive $zip -DestinationPath $unpacked
  if((Test-Path "$unpacked\data") -or !(Test-Path "$unpacked\portable.flag")){throw 'Wrong portable layout'}
