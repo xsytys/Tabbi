@@ -27,7 +27,7 @@
     <EmbeddedResource Include="../ui/official.json" LogicalName="official.json" />
     <InternalsVisibleTo Include="Tabbi.Tests" />
     <PackageReference Include="OpenTabletDriver.Plugin" Version="0.6.8.1" />
-    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.16" />
+    <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.1" />
     <PackageReference Include="System.Security.Cryptography.Pkcs" Version="10.0.16" />
   </ItemGroup>
   <ItemGroup>
