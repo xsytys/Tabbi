@@ -1,4 +1,4 @@
-# Third-party notices for Tabbi 1.0.1-beta.1
+# Third-party notices for Tabbi 1.0.1-beta.2
 
 Tabbi is an independent project. OpenTabletDriver and its plugins remain the work of their respective authors. No endorsement is implied. Copyright and license terms for bundled components remain in effect. See [NOTICE.md](NOTICE.md), [LGPL v3](LICENSE) and [GPL v3](licenses/GPL-3.0.txt).
 

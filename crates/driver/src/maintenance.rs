@@ -29,10 +29,15 @@ pub fn overlay(key: &str) -> Option<Value> {
                 &crate::catalog::updates::verify(&part("manifest")?, &pin).ok()?,
             )
             .ok()?;
+            let group = if release["layout"] == 2 {
+                "components"
+            } else {
+                "files"
+            };
             if release["target"] != "win-x64"
                 || release["protocol"] != 1
                 || release["format"] != "Tabbi.release.1"
-                || !release["files"][key]["sha256"]
+                || !release[group][key]["sha256"]
                     .as_str()?
                     .eq_ignore_ascii_case(&bridge::hash(&content).ok()?)
             {

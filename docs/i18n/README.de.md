@@ -4,7 +4,13 @@
 
 Tabbi ist ein unabhängiger, in Rust geschriebener Open-Source-Treiber für Grafiktabletts. Für osu! reicht dir eine kleine Fläche, beim Zeichnen möchtest du das ganze Tablett nutzen? Speichere beide Einstellungen als Profile und wechsle über das Symbol im Infobereich.
 
-**[Tabbi herunterladen](https://github.com/xsytys/Tabbi/releases)** · [Tabletts](../../COMPATIBILITY.md) · [Getestete OTD-Plugins](../../PLUGIN_COMPATIBILITY.md)
+## Tabbi herunterladen · Windows x64 · Beta
+
+**[Empfohlenes Installationsprogramm (1.0.1-beta.1)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
+
+[Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Versionshinweise](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
+
+[Tabletts](../../COMPATIBILITY.md) · [Getestete OTD-Plugins](../../PLUGIN_COMPATIBILITY.md)
 
 ## So findest du die passenden Einstellungen
 

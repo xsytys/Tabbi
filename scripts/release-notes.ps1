@@ -1,36 +1,53 @@
 param([Parameter(Mandatory)][string]$Folder,[Parameter(Mandatory)][string]$Output)
 $ErrorActionPreference='Stop'
-$manifest=Get-Content "$Folder/update-manifest.json" -Raw|ConvertFrom-Json
+$manifest=Get-Content "$Folder/update-manifest.json" -Raw |ConvertFrom-Json
 $v=$manifest.version
-if($v -cnotmatch '^\d+\.\d+\.\d+(-beta\.[1-9]\d*)?$'){throw 'Version'}
+if($v -cnotmatch '^\d+\.\d+\.\d+(-beta\.[1-9]\d*)?$' -or $manifest.channel -notin 'beta','stable'){throw 'Version'}
 $base="https://github.com/xsytys/Tabbi/releases/download/v$v"
 $name="Tabbi-$v"
+$kind=if($manifest.channel -eq 'beta'){'Beta'}else{'Stable'}
+$tech="https://github.com/xsytys/Tabbi/releases/download/tabbi-$($manifest.channel)"
 $notes=@(
- "## Tabbi $v · Windows 10 and 11 x64"
+ "## Tabbi $v · $kind · Windows 10 and 11 x64"
  ""
- "A pen tablet driver for drawing, osu! and multiple displays. This is a $($manifest.channel) build."
+ "**[Download Tabbi for Windows]($base/$name-Setup-x64.exe)**"
  ""
- "**[Windows installer]($base/$name-Setup-x64.exe)** · [Portable ZIP]($base/$name-Portable-x64.zip) · [Portable for .NET 10]($base/$name-Portable-Net10-x64.zip)"
+ "Choose one download. Setup installs for your account. All editions need Microsoft Edge WebView2."
  ""
- "Setup installs for your account. For Portable, extract the entire ZIP into a writable folder. Only Net10 requires a separate .NET 10 x64 runtime. All editions need Microsoft Edge WebView2. Start with output paused and check the mapping before enabling the pen."
+ "| Download | When to use it | Size |"
+ "| --- | --- | ---: |"
+)
+foreach($entry in @(
+ @('Windows Installer','Setup-x64.exe','Recommended. Run the installer and open Tabbi.'),
+ @('Portable','Portable-x64.zip','Extract the entire ZIP into a writable folder and run Tabbi.exe.'),
+ @('Portable .NET 10','Portable-Net10-x64.zip','Smallest ZIP. Requires the .NET 10 x64 runtime already installed.')
+)){
+ $file=Get-Item "$Folder/$name-$($entry[1])"
+ $notes+="| [$($entry[0])]($base/$($file.Name)) | $($entry[2]) | $([math]::Round($file.Length/1MB,1)) MiB |"
+}
+$notes+=@(
  ""
- "## Changes"
+ "Keep pen output paused until you have checked your monitor, area and bindings. You can ignore the .p7s files. Tabbi downloads them automatically during an update."
+ ""
+ "## Changes and fixes"
  ""
  ($manifest.notes -replace '\A[^\r\n]+[\r\n]+','')
  ""
- "## Upgrading and compatibility"
+ "[Full changelog](https://github.com/xsytys/Tabbi/blob/v$v/CHANGELOG.md)"
  ""
- "Back up your profiles first. In a release with a trusted publisher, select the $($manifest.channel) channel in Settings, save, check, download the application and confirm installation with output paused. For an older unsigned preview, exit Tabbi and use Setup or extract Portable into a fresh folder and bring over your data folder. Never install Setup over Portable."
+ "## Updating"
  ""
- "**Breaking change for publishers.** Every update asset now needs its detached CMS signature. Net10 has its own manifest. Existing profile settings are retained."
+ "Back up your profiles. In Settings, save the $kind channel, check for updates, choose Application and confirm with output paused. If your preview has no trusted publisher, exit Tabbi first and use Setup or a fresh Portable folder. Never install Setup over Portable."
  ""
- "**Known limitations.** Hardware qualification and Windows 11 testing remain open. Catalog coverage varies by extension. See [the compatibility matrix](https://github.com/xsytys/Tabbi/blob/v$v/PLUGIN_COMPATIBILITY.md). No osu! endorsement is implied."
+ "## Known limitations"
+ ""
+ "Physical tablet and Windows 11 qualification are pending. Plugin coverage varies. Check the [compatibility matrix](https://github.com/xsytys/Tabbi/blob/v$v/PLUGIN_COMPATIBILITY.md). No osu! endorsement is implied."
  ""
  "## Verification and source"
  ""
- "[SHA256SUMS]($base/SHA256SUMS) · [Signature]($base/SHA256SUMS.p7s) · [CycloneDX inventory]($base/Tabbi.cdx.json) · [Corresponding source including OTD]($base/$name-Source.zip)"
+ "[Verification ZIP]($tech/$name-Verification.zip) includes the signed checksums, CMS manifests, installer signature and CycloneDX inventory. [Corresponding source including OTD]($tech/$name-Source.zip) includes the license notices. Tabbi uses LGPL-3.0-only. OTD retains LGPL-3.0-or-later."
  ""
- "The EXEs have no Windows Authenticode signature. The updater checks CMS signatures with its embedded certificate. Tabbi uses LGPL-3.0-only for the app. OTD code and definitions retain LGPL-3.0-or-later. See LICENSE, NOTICE.md and THIRD_PARTY_NOTICES.md in the source archive."
+ "The EXEs lack Windows Authenticode signatures. The updater verifies CMS signatures with its embedded certificate. For a manual download compare the SHA-256 below and verify GitHub artifact provenance."
  ""
  "### SHA-256"
  ""

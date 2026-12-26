@@ -8,7 +8,13 @@
 
 Tabbi — независимый драйвер графических планшетов с открытым исходным кодом на Rust. Если для osu! вам нужна небольшая рабочая область, а для рисования — весь планшет, сохраните два профиля. Переключаться между ними можно из трея Windows.
 
-**[Скачать Tabbi для Windows](https://github.com/xsytys/Tabbi/releases)** · [Поддержка планшетов](COMPATIBILITY.md) · [Проверенные версии плагинов OTD](PLUGIN_COMPATIBILITY.md) · [Руководство](docs/UI.md)
+## Скачать Tabbi · Windows x64 · Beta
+
+**[Рекомендуемый установщик (1.0.1-beta.1)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
+
+[Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Что нового](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
+
+[Поддержка планшетов](COMPATIBILITY.md) · [Проверенные версии плагинов OTD](PLUGIN_COMPATIBILITY.md) · [Руководство](docs/UI.md)
 
 ## Как настроить планшет под себя
 

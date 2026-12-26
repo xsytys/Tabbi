@@ -69,6 +69,55 @@ fn name() -> Result<Vec<u16>> {
         hash.finish()
     )))
 }
+// Bind both peers to the installed application directory. The SID is still
+// authoritative for user separation. Paths cannot protect a compromised account.
+fn peer(file: HANDLE, server: bool) -> Result<bool> {
+    let mut pid = 0;
+    let mut image = vec![0u16; 32768];
+    let mut len = image.len() as u32;
+    // SAFETY: the connected pipe stays open. Query only the kernel-reported
+    // process, keep its handle alive through the bounded image-name query.
+    unsafe {
+        let ok = if server {
+            GetNamedPipeServerProcessId(file, &mut pid)
+        } else {
+            GetNamedPipeClientProcessId(file, &mut pid)
+        };
+        if ok == 0 || pid == 0 {
+            return Err(error());
+        }
+        let process = Handle::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid))?;
+        if QueryFullProcessImageNameW(process.0, 0, image.as_mut_ptr(), &mut len) == 0 {
+            return Err(error());
+        }
+    }
+    use std::os::windows::ffi::OsStringExt;
+    let path = std::path::PathBuf::from(std::ffi::OsString::from_wide(&image[..len as usize]));
+    let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    if allowed_image(&exe, &path, server) {
+        Ok(path
+            .file_name()
+            .unwrap_or_default()
+            .eq_ignore_ascii_case("poll.exe"))
+    } else {
+        Err("Unexpected IPC peer".into())
+    }
+}
+fn allowed_image(exe: &std::path::Path, path: &std::path::Path, server: bool) -> bool {
+    let name = path.file_name().unwrap_or_default();
+    exe.parent() == path.parent()
+        && (name.eq_ignore_ascii_case("tabbi-cli.exe")
+            || (!server
+                && (name.eq_ignore_ascii_case("Tabbi.exe")
+                    || name.eq_ignore_ascii_case("poll.exe"))))
+}
+fn frame_len(bytes: [u8; 4]) -> Result<usize> {
+    let n = u32::from_le_bytes(bytes) as usize;
+    if !(2..=MAX).contains(&n) {
+        return Err("IPC length".into());
+    }
+    Ok(n)
+}
 pub struct Pipe {
     file: Handle,
     event: Handle,
@@ -134,6 +183,7 @@ impl Pipe {
                 raw = open()
             }
             let file = Handle::new(raw)?;
+            peer(file.0, true)?;
             let mut owner = null_mut();
             let mut desc = null_mut();
             let code = GetSecurityInfo(
@@ -220,10 +270,7 @@ impl Pipe {
         };
         let mut len = [0u8; 4];
         read(&mut len)?;
-        let n = u32::from_le_bytes(len) as usize;
-        if n > MAX {
-            return Err("IPC 1 MiB".into());
-        }
+        let n = frame_len(len)?;
         let mut buf = vec![0; n];
         read(&mut buf)?;
         serde_json::from_slice(&buf).map_err(|e| e.to_string())
@@ -245,8 +292,16 @@ impl Pipe {
             return Ok(());
         }
         let result = (|| {
+            let read_only = peer(self.file.0, false)?;
             let req = self.read()?;
-            let cmd = req["cmd"].as_str().unwrap_or("").to_string();
+            let cmd = req["cmd"]
+                .as_str()
+                .filter(|s| !s.is_empty() && s.len() <= 48)
+                .ok_or("IPC command")?
+                .to_owned();
+            if read_only && cmd != "status" {
+                return Err("Read-only IPC peer".into());
+            }
             let res = match handler(req) {
                 Ok(v) => {
                     let mut response = json!({"cmd":cmd,"ok":true});
@@ -276,6 +331,9 @@ pub fn request(req: &Value) -> Result<Value> {
     pipe.write(req)?;
     let v = pipe.read()?;
     pipe.operation(Op::Write(&[1]), 500)?;
+    if v["cmd"] != req["cmd"] || !v["ok"].is_boolean() {
+        return Err("Unexpected IPC reply".into());
+    }
     Ok(v)
 }
 pub fn ensure() -> Result<()> {
@@ -330,4 +388,30 @@ pub fn ensure_mode(safe: bool) -> Result<()> {
         }
     }
     Err(format!("Tabbi daemon startup timeout ({last_error})"))
+}
+
+#[test]
+fn ipc_identity_and_frame_limits() {
+    use std::path::Path;
+    let gui = Path::new(r"C:\Tabbi\Tabbi.exe");
+    let cli = gui.with_file_name("tabbi-cli.exe");
+    assert!(allowed_image(gui, &cli, true));
+    assert!(allowed_image(&cli, gui, false));
+    assert!(!allowed_image(&cli, gui, true));
+    assert!(!allowed_image(
+        gui,
+        Path::new(r"C:\other\tabbi-cli.exe"),
+        true
+    ));
+    assert!(!allowed_image(
+        &cli,
+        &cli.with_file_name("other.exe"),
+        false
+    ));
+    for n in [0u32, 1, 2, MAX as u32, MAX as u32 + 1, u32::MAX] {
+        assert_eq!(
+            frame_len(n.to_le_bytes()).is_ok(),
+            (2..=MAX as u32).contains(&n)
+        );
+    }
 }

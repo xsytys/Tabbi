@@ -125,6 +125,8 @@ impl Model {
             || self.digitizer_identifiers.is_empty()
             || d.max_x == 0
             || d.max_y == 0
+            || !d.width.is_finite()
+            || !d.height.is_finite()
             || d.width <= 0.
             || d.height <= 0.
             || d.width > 5000.
@@ -157,7 +159,6 @@ pub fn custom(json: &str) -> Result<Model> {
     }
     let model: Model =
         serde_json::from_str(json.trim_start_matches('\u{feff}')).map_err(|e| e.to_string())?;
-    model.validate()?;
     if model.specifications.pen.button_count > 32
         || model
             .specifications
@@ -180,6 +181,7 @@ pub fn custom(json: &str) -> Result<Model> {
             );
         }
     }
+    model.validate()?;
     Ok(model)
 }
 #[cfg(test)]

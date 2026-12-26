@@ -8,7 +8,13 @@
 
 Tabbi is an independent, open-source driver for pen tablets, written in Rust. You can use the same tablet for drawing, playing osu! and working across multiple monitors. Save a profile for each task and switch from the Windows tray.
 
-**[Download Tabbi for Windows](https://github.com/xsytys/Tabbi/releases)** · [Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md)
+## Download Tabbi · Windows x64 · Beta
+
+**[Recommended installer (1.0.1-beta.1)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
+
+[Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Release notes](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
+
+[Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md)
 
 ## One tablet, different ways to use it
 

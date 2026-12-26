@@ -24,6 +24,10 @@ foreach($flavor in '','-net10'){
  if([Convert]::ToHexString([Security.Cryptography.SHA256]::HashData($cms.ContentInfo.Content)) -ne (Get-FileHash "$out/update-manifest$flavor.json").Hash){throw 'Manifest content'}
  $manifest=[Text.Encoding]::UTF8.GetString($cms.ContentInfo.Content)|ConvertFrom-Json -AsHashtable
  if($manifest.protocol -ne 1 -or $manifest.target -cne 'win-x64' -or $manifest.channel -notin 'stable','beta'){throw 'Manifest'}
+ if($manifest.layout -eq 2){
+  if(!$manifest.files.app -or $manifest.files.Count -ne 1){throw 'Legacy client compatibility'}
+  foreach($k in $manifest.components.Keys){$manifest.files.Add($k,$manifest.components[$k])}
+ }
  foreach($a in $manifest.files.Values){
   if($a.name -cnotmatch '^[A-Za-z0-9][A-Za-z0-9_.-]{1,120}$'){throw 'Name'}
   $asset=Get-Item -LiteralPath "$out/$($a.name)"

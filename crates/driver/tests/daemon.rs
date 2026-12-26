@@ -83,13 +83,33 @@ fn isolated_daemon_round_trip() {
     let mut c = app.json(&["export"]);
     c["profiles"][1]["filters"] = json!([{"kind":"@steady","value":70.0,"enabled":true,"plugin":serde_json::from_str::<Value>(include_str!("../../../examples/steady.json")).unwrap()}]);
     let preset = app.0.join("profile.json");
-    fs::write(&preset, c.to_string()).unwrap();
+    let mut incoming = c.clone();
+    incoming["updates"]["repo"] = "foreign/release".into();
+    fs::write(&preset, incoming.to_string()).unwrap();
     let imported = app.json(&["import", preset.to_str().unwrap()]);
     assert_eq!(imported["config"], c);
     let diag = app.json(&["diag"]);
     assert!(diag.get("config").is_none());
     assert!(diag["log_dropped"].is_number());
-    assert!(diag["logs"].is_array());
+    assert!(diag.get("logs").is_none());
+    assert!(diag.get("locked").is_none());
+    assert!(
+        diag["monitors"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|m| m.get("name").is_none())
+    );
+    let other = app.0.join("other.exe");
+    fs::copy(app.0.join("tabbi-cli.exe"), &other).unwrap();
+    assert!(
+        !Command::new(other)
+            .arg("status")
+            .output()
+            .unwrap()
+            .status
+            .success()
+    );
     for _ in 0..10 {
         assert_eq!(app.json(&["status"])["revision"], imported["revision"])
     }

@@ -1,3 +1,10 @@
+# 1.0.1-beta.2
+
+- Choose Setup or a Portable ZIP directly from the download table. Earlier clients can still fetch a signed full update.
+- Fixed recovery when explicitly rolling back to the original 1.0.0 preview. Serialized update preparation and added checks for conflicting releases, damaged files and redirected folders.
+- Strengthened plugin consent, local IPC and WebView2 isolation. Diagnostics omit identifying device and profile fields.
+- Preserved pen mapping, filter settings and the Windows x64 plugin API. Physical tablet and Windows 11 qualification are pending.
+
 # 1.0.1-beta.1
 
 * Review release notes in Settings, postpone a notification or skip a specific version. Manual checks still show available packages.

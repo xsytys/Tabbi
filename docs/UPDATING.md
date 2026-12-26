@@ -21,6 +21,8 @@ Keep a separate copy of the old application and its settings before upgrading. I
 
 Tabbi fetches the CMS envelope from the GitHub Releases tag `tabbi-stable` or `tabbi-beta` over HTTPS. A signed manifest binds the target, channel, runtime, SHA-256, byte count and revision to each versioned asset. The service validates a detached CMS signature on download and again under a file lock before use. Release binaries contain the public certificate. The signing key stays outside the application. The local transaction uses Windows DPAPI for rollback metadata and settings.
 
+The signed layout 2 keeps the full application in the legacy files group at the version tag. Older clients see only that update. New clients also read the components group, whose versioned files and signatures live at the channel tag. Both editions still accept layout 1. Select the Beta channel and update the application to migrate from beta.1.
+
 The updater waits for the application and daemon to close. Success requires a status response and a rendered WebView in the newly started process. Protection assumes an intact application, trusted publisher and uncompromised Windows account. An attacker running as the same user can replace local software. CMS signing is separate from Windows Authenticode.
 
 Developers should read the [build guide](../CONTRIBUTING.md) and [release checklist](PUBLISH.ru.md).

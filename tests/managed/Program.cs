@@ -23,6 +23,8 @@ void Deny(Action task)
 Root = Path.GetFullPath("build/next/tests/" + Guid.NewGuid().ToString("N"));
 Data = Path.Combine(Root, "data");
 Directory.CreateDirectory(Data);
+foreach (string path in new[] { @"\\server\share\file", @"\\?\C:\file", @"C:\file:stream", @"C:\bad.\file", @"C:\AUX.dll", "relative" })
+    Deny(() => Local(path));
 using var key = RSA.Create(2048);
 var req = new CertificateRequest("CN=Tabbi test", key, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 using var cert = req.CreateSelfSigned(DateTimeOffset.Now.AddMinutes(-5), DateTimeOffset.Now.AddHours(1));
@@ -59,7 +61,10 @@ Save(PathIn("settings.json"), [42]);
 var zip = Path.Combine(Root, "test.zip");
 ZipFile.CreateFromDirectory(payload, zip);
 Deny(() => Updates.Prepare(zip, new string('0', 64)));
+using (Exclusive(Path.Combine(Root, ".tabbi-update/commit.lock")))
+    Deny(() => Updates.Prepare(zip, HashFile(zip)));
 Updates.Prepare(zip, HashFile(zip));
+Deny(() => Updates.Prepare(zip, HashFile(zip)));
 var work = Path.Combine(Root, ".tabbi-update"); var marker = Path.Combine(work, "pending");
 var folder = Path.Combine(work, File.ReadAllText(marker)); var before = Path.Combine(folder, "old"); var after = Path.Combine(folder, "new");
 File.WriteAllBytes(Path.Combine(Root, "tabbi-cli.exe"), [2]);
@@ -75,6 +80,7 @@ File.Delete(marker);
 using (var z = ZipFile.Open(zip, ZipArchiveMode.Update)) { z.CreateEntry("../escaped"); }
 Deny(() => Updates.Prepare(zip, HashFile(zip)));
 Require(!File.Exists(Path.Combine(Root, "escaped")), "Archive traversal");
+Require(Directory.GetDirectories(work).Length == 2, "Uncommitted staging directory leaked");
 Console.WriteLine("Update, interruption, rollback, mutation and invalid ZIP paths passed");
 Require(Updates.Order("1.0.1-beta.12") > Updates.Order("1.0.1-beta.2") && Updates.Order("1.0.1") > Updates.Order("1.0.1-beta.12"), "Beta order");
 Deny(() => Updates.Verify(Sign(manifest with { protocol = 2 }), cert.RawData, "stable"));
@@ -100,6 +106,10 @@ Write(PathIn("github-retry"), DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60);
 Deny(() => Download("https://example.invalid", 16).GetAwaiter().GetResult());
 File.Delete(PathIn("github-retry"));
 Deny(() => Download("http://github.com", 16).GetAwaiter().GetResult());
+foreach (var url in new[] { "https://example.invalid/", "https://user@github.com/", "https://github.com:444/" })
+    Deny(() => Download(url, 16).GetAwaiter().GetResult());
+using (Exclusive(PathIn("updates/session.lock")))
+    Deny(() => Updates.Handle(request, Fetch).GetAwaiter().GetResult());
 var notice = JsonSerializer.SerializeToNode(await Updates.Handle(request, Fetch))!;
 Require(notice["history"]!.AsArray().Count == 1, "Release history");
 Require(notice["available"]![0]!.GetValue<string>() == "locales" && notice["sizes"]!["locales"]!.GetValue<long>() == language.Length, "Notice");
@@ -128,12 +138,40 @@ Require(File.Exists(PathIn("locales.bundle")), "Signed overlay");
 Deny(() => Updates.Handle(request).GetAwaiter().GetResult());
 request["op"] = "check";
 Deny(() => Updates.Handle(request, (_, _, _) => Task.FromResult(Sign(manifest))).GetAwaiter().GetResult());
+foreach (var asset in new[] { preview.files["locales"] with { revision = 8 }, preview.files["locales"] with { size = 1 } })
+    Deny(() => Updates.Handle(request, (_, _, _) => Task.FromResult(Sign(preview with { files = new() { ["locales"] = asset } }))).GetAwaiter().GetResult());
+var split = manifest with { version = "1.0.2", layout = 2,
+    files = new() { ["app"] = manifest.files["app"] with { name = "Tabbi-1.0.2-Portable-x64.zip" } },
+    components = new() { ["locales"] = preview.files["locales"] with { name = "Tabbi-1.0.2-locales.json", revision = 10 } } };
+Deny(() => Updates.Verify(Sign(split with { components = split.files }), cert.RawData, "stable"));
+Deny(() => Updates.Verify(Sign(split with { version = "1.0.1" }), cert.RawData, "stable"));
+await Updates.Handle(request, (_, _, _) => Task.FromResult(Sign(split)));
+foreach (var part in new[] { "app", "locales" })
+{
+    request["op"] = "fetch"; request["component"] = part; request["version"] = "1.0.2";
+    var route = part == "app" ? "v1.0.2/Tabbi-1.0.2-Portable-x64.zip" : "tabbi-stable/Tabbi-1.0.2-locales.json";
+    int calls = 0;
+    Task<byte[]> Route(string url, int max, string? expected)
+    {
+        if (url != "https://github.com/local/project/releases/download/" + route + (calls++ == 0 ? ".p7s" : "")) throw new Exception("Wrong package route");
+        return Task.FromResult(expected == null ? Detached(language) : language);
+    }
+    if (part == "app") Deny(() => Updates.Handle(request, Route).GetAwaiter().GetResult());
+    else await Updates.Handle(request, Route);
+    Require(calls == 2, "Route not exercised");
+}
+request["op"] = "check";
+request["installed"] = split.version;
+var incremental = JsonSerializer.SerializeToNode(await Updates.Handle(request, (_, _, _) => Task.FromResult(Sign(split))))!;
+Require(incremental["available"]!.AsArray().Count == 1 && incremental["available"]![0]!.GetValue<string>() == "locales", "Same version data update");
 Console.WriteLine("Signed check, simulated GitHub transport, fetch, bad digest, consent, overlay and replay tests passed");
 var fixture = Read(typeof(ProbeFilter).Assembly.Location, 1 << 20);
 var info = JsonSerializer.SerializeToNode(Packages.Store(fixture, true, "fixture", "1", false));
 var id = info.String("id");
 Deny(() => Packages.Open(id));
-await Packages.Handle(new JsonObject { ["op"] = "trust", ["id"] = id });
+foreach (string op in new[] { "install", "trust", "revoke", "uninstall", "import" })
+    Deny(() => Packages.Handle(new JsonObject { ["op"] = op, ["id"] = id }).GetAwaiter().GetResult());
+await Packages.Handle(new JsonObject { ["op"] = "trust", ["confirm"] = true, ["id"] = id });
 var types = JsonSerializer.SerializeToNode(Host.Inspect(id))!.AsArray(); Require(types.Count == 4, "Host discovery");
 var model = new TabletConfiguration { Name = "test", DigitizerIdentifiers = [], Specifications = new() { Pen = new() { MaxPressure = 2047 }, Digitizer = new() { Width = 152, Height = 95, MaxX = 15200, MaxY = 9500 } } };
 JsonObject Config(params string[] classes)
@@ -143,10 +181,10 @@ JsonObject Config(params string[] classes)
 if (args.Contains("--original"))
 {
     const string digest = "6FD61F84A0857FE9D835CF21C328193C06A392C934DB9F9758FC86697DCE3190";
-    var bytes = Read(File.Exists("build/next/HawkuFilters.zip") ? "build/next/HawkuFilters.zip" : "build/next/audit/"+digest+".bin");
+    var bytes = Read(Path.GetFullPath(File.Exists("build/next/HawkuFilters.zip") ? "build/next/HawkuFilters.zip" : "build/next/audit/"+digest+".bin"));
     Require(Hash(bytes) == digest, "Fixture digest");
     Packages.Store(bytes, false, "HawkuFilters", "0.3.1.0", true);
-    await Packages.Handle(new JsonObject { ["op"] = "trust", ["id"] = digest });
+    await Packages.Handle(new JsonObject { ["op"] = "trust", ["confirm"] = true, ["id"] = digest });
     var lib = new Library(Packages.Open(digest));
     var type = lib.Types().Single(t => t.Name == "NoiseReduction");
     var filter = (IPositionedPipelineElement<IDeviceReport>)Activator.CreateInstance(type)!;
@@ -175,9 +213,9 @@ using (var host = new Host(Config("ProbeFilter", "ProbeTool", "ProbeBinding", "P
     host.Process(3, new OutOfRangeReport([]));
 }
 Require((string?)AppContext.GetData("test-otd") == "tool press output release dispose ", "Plugin lifecycle");
-await Packages.Handle(new JsonObject { ["op"] = "revoke", ["id"] = id }); Deny(() => Packages.Open(id));
+await Packages.Handle(new JsonObject { ["op"] = "revoke", ["confirm"] = true, ["id"] = id }); Deny(() => Packages.Open(id));
 Save(Path.Combine(Packages.Location(id), "plugin.bin"), [1]); Deny(() => Packages.Open(id, false));
-await Packages.Handle(new JsonObject { ["op"] = "uninstall", ["id"] = id });
+await Packages.Handle(new JsonObject { ["op"] = "uninstall", ["confirm"] = true, ["id"] = id });
 Require(!Directory.Exists(Packages.Location(id)), "Uninstall");
 var catalog = JsonSerializer.SerializeToNode(await Packages.Handle(new JsonObject { ["op"] = "packages" }))!;
 Require(catalog["catalog"]!.AsArray().Count == 105, "Offline OTD snapshot");

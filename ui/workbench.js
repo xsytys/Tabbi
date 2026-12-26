@@ -328,7 +328,7 @@ function workAction(cmd,arg,i){
 
 function diagnosticExport(data){
  const report=JSON.parse(data);
- if(analysis)report.measurement={name:analysis.name,parser:analysis.parser,profile:analysis.profile,session:analysis.session,monitor_missed:analysis.monitor_missed,finished:analysis.finished};
+ if(analysis)report.measurement={parser:analysis.parser,session:analysis.session,monitor_missed:analysis.monitor_missed,finished:analysis.finished};
  if(stressNow)report.benchmark=stressNow;
  return JSON.stringify(report,null,2);
 }

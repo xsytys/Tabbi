@@ -14,7 +14,7 @@ using Pipe = OpenTabletDriver.Plugin.Output.IPositionedPipelineElement<OpenTable
 internal static class Comparisons
 {
     // Reviewed for an in-memory trace only. Never auto-execute future catalog releases.
-    static readonly JsonObject Allow = JsonFile("tests/managed/filters.json");
+    static readonly JsonObject Allow = JsonFile(Path.GetFullPath("tests/managed/filters.json"));
     internal static bool Allowed(string id) => Allow.ContainsKey(id);
     sealed class KeySink : IServiceProvider, IVirtualKeyboard
     {

@@ -1,4 +1,4 @@
-# Tabbi 1.0.1-beta.1
+# Tabbi 1.0.1-beta.2
 
 Independent Windows project. No affiliation with the OpenTabletDriver team.
 Copyright in the original configurations and protocol layouts belongs to the OpenTabletDriver contributors. Source https://github.com/OpenTabletDriver/OpenTabletDriver/tree/f3927ac11146cb7dd5c3b43277d5d1e33e36f6d6 (LGPL-3.0-or-later). The devices directory preserves the JSON definitions. The Rust parsers adapt those layouts with length checks and a different report API. See LICENSE and licenses/GPL-3.0.txt. See THIRD_PARTY_NOTICES.md in the source tree or licenses/THIRD_PARTY_NOTICES.txt in a binary release.

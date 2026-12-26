@@ -5,8 +5,8 @@ runs:
   steps:
     - shell: pwsh
       run: |
-        rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
-        rustup override set stable-x86_64-pc-windows-gnu
+        rustup toolchain install 1.101.0-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
+        rustup override set 1.101.0-x86_64-pc-windows-gnu
         if (!(Get-Command windres.exe -ErrorAction Ignore)) {
           Invoke-WebRequest 'https://github.com/niXman/mingw-builds-binaries/releases/download/16.2.0-rt_v14-rev1/x86_64-16.2.0-release-posix-seh-ucrt-rt_v14-rev1.7z' -OutFile .tools/mingw.7z
           if ((Get-FileHash .tools/mingw.7z).Hash -ne '26788998D615856A915E1EEACB0854FCE87BC608FA9A0C16F96BCBFDCF3415C0') { throw 'MinGW checksum' }

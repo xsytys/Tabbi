@@ -19,7 +19,7 @@ internal static class Matrix
         Root = Path.GetFullPath("build/parity");
         Data = Path.Combine(Root, "lab");
         var rows = new List<object>();
-        var catalog = JsonSerializer.Deserialize<Package[]>(Read("ui/official.json"))!;
+        var catalog = JsonSerializer.Deserialize<Package[]>(Read(Path.GetFullPath("ui/official.json")))!;
         var cache = Path.GetFullPath("build/next/audit");
         Directory.CreateDirectory(cache);
         foreach (var m in catalog)
@@ -114,9 +114,9 @@ internal static class Matrix
                     runtime.Unload();
                     if (args.Contains("--compare") && Comparisons.Allowed(id))
                     {
-                        await Packages.Handle(new JsonObject { ["op"] = "trust", ["id"] = id });
+                        await Packages.Handle(new JsonObject { ["op"] = "trust", ["confirm"] = true, ["id"] = id });
                         try { Comparisons.Run(id, files, results); }
-                        finally { await Packages.Handle(new JsonObject { ["op"] = "revoke", ["id"] = id }); }
+                        finally { await Packages.Handle(new JsonObject { ["op"] = "revoke", ["confirm"] = true, ["id"] = id }); }
                     }
                 }
                 catch (Exception ex) { errors.Add(ex.GetBaseException().Message); }

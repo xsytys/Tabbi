@@ -14,7 +14,7 @@ internal static class Packages
     static string Catalog => Path.Combine(Folder, "catalog.json");
     internal static string Location(string id)
     {
-        Require(Regex.IsMatch(id, @"\A[A-F0-9]{64}\z"), "Package ID"); return Path.Combine(Folder, id);
+        Require(Regex.IsMatch(id, @"\A[A-F0-9]{64}\z"), "Package ID"); return Local(Path.Combine(Folder, id));
     }
     internal static Package[] Index(byte[] bytes)
     {
@@ -163,8 +163,10 @@ internal static class Packages
     }
     internal static async Task<object> Handle(JsonObject q)
     {
-        Directory.CreateDirectory(Folder);
+        Directory.CreateDirectory(Local(Folder));
         var id = q.String("id"); var file = q.String("file").Trim('"'); var op = q.String("op");
+        if (op is "install" or "trust" or "import" or "revoke" or "uninstall")
+            Require(q["confirm"]?.GetValue<bool>() == true, "Confirmation required");
         if (op == "packages") return List();
         if (op == "sync")
         {
@@ -173,13 +175,14 @@ internal static class Packages
         }
         if (op == "otd-settings")
         {
+            Require(file == "" || Path.GetExtension(file).Equals(".json", StringComparison.OrdinalIgnoreCase), "OTD settings JSON");
             var settings = JsonFile(file == "" ? Path.Combine(OtdRoot, "settings.json") : file);
             return settings["Profiles"]?.AsArray().Select(p => new { device = p.String("Tablet"), stores = PluginStores(p).Concat(PluginStores(settings["Tools"])).ToArray() }).ToArray() ?? [];
         }
         if (op == "scan")
         {
             var root = file == "" ? Path.Combine(OtdRoot, "Plugins") : file;
-            return Directory.EnumerateDirectories(root).Take(128).ToArray();
+            return Directory.EnumerateDirectories(Local(root)).Take(128).ToArray();
         }
         if (op == "install")
         {
@@ -191,6 +194,7 @@ internal static class Packages
         else if (op == "import")
         {
             Require(Path.IsPathFullyQualified(file) && !file.StartsWith(@"\\"), "Local DLL, ZIP or plugin directory required");
+            file = Local(file);
             var folder = Directory.Exists(file); var raw = !folder && Path.GetExtension(file).Equals(".dll", StringComparison.OrdinalIgnoreCase);
             Require(folder || raw || Path.GetExtension(file).Equals(".zip", StringComparison.OrdinalIgnoreCase), "DLL or ZIP");
             var b = folder ? Pack(file) : Read(file, 64 << 20);

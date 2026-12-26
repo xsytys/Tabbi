@@ -1,13 +1,14 @@
 Unicode True
+SetCompressor lzma
 RequestExecutionLevel user
 !include "MUI2.nsh"
 !include "x64.nsh"
 !include "WinVer.nsh"
 !include "FileFunc.nsh"
 Name "Tabbi"
-OutFile "..\dist\Tabbi-1.0.1-beta.1-Setup-x64.exe"
+OutFile "..\dist\Tabbi-1.0.1-beta.2-Setup-x64.exe"
 InstallDir "$LOCALAPPDATA\Programs\Tabbi"
-BrandingText "Tabbi 1.0.1-beta.1  /  x64"
+BrandingText "Tabbi 1.0.1-beta.2  /  x64"
 !define APPKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Tabbi"
 !define MUI_ICON "..\crates\gui\tabbi.ico"
 !define MUI_UNICON "..\crates\gui\tabbi.ico"
@@ -60,6 +61,28 @@ FunctionEnd
 Function un.onInit
  !insertmacro Mode
 FunctionEnd
+!macro RequirePlain Name
+  System::Call 'kernel32::GetFileAttributesW(w "${Name}") i .r8'
+  ${If} $8 != -1
+    IntOp $8 $8 & 0x400
+    ${If} $8 != 0
+      MessageBox MB_ICONSTOP "$(Busy)" /SD IDOK
+      Abort
+    ${EndIf}
+  ${EndIf}
+!macroend
+!macro CheckPaths
+  StrCpy $7 "$INSTDIR"
+  ${DoWhile} $7 != ""
+    !insertmacro RequirePlain "$7"
+    ${GetParent} "$7" $6
+    ${IfThen} $6 == $7 ${|} ${ExitDo} ${|}
+    StrCpy $7 "$6"
+  ${Loop}
+  !insertmacro RequirePlain "$INSTDIR\licenses"
+  !insertmacro RequirePlain "$INSTDIR\Uninstall.exe"
+  !include "${CHECKS}"
+!macroend
 !macro CheckBinary FileName
   ${If} ${FileExists} "$INSTDIR\${FileName}"
     ClearErrors
@@ -76,6 +99,7 @@ Section "Tabbi"
     Abort
   ${EndIf}
  check:
+  !insertmacro CheckPaths
   !insertmacro CheckBinary "Tabbi.exe"
   !insertmacro CheckBinary "tabbi-cli.exe"
   !insertmacro CheckBinary "Tabbi.Service.exe"
@@ -102,7 +126,7 @@ Section "Tabbi"
    CreateShortcut "$SMPROGRAMS\Tabbi.lnk" "$INSTDIR\Tabbi.exe"
    CreateShortcut "$DESKTOP\Tabbi.lnk" "$INSTDIR\Tabbi.exe"
    WriteRegStr HKCU "${APPKEY}" "DisplayName" "Tabbi"
-   WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "1.0.1-beta.1"
+   WriteRegStr HKCU "${APPKEY}" "DisplayVersion" "1.0.1-beta.2"
    WriteRegStr HKCU "${APPKEY}" "DisplayIcon" "$INSTDIR\Tabbi.exe"
    WriteRegStr HKCU "${APPKEY}" "InstallLocation" "$INSTDIR"
    WriteRegStr HKCU "${APPKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
@@ -111,6 +135,7 @@ Section "Tabbi"
   ${EndIf}
 SectionEnd
 Section "Uninstall"
+ !insertmacro CheckPaths
  ${If} $TestOnly != "1"
   ExecWait '"$INSTDIR\Tabbi.exe" --exit'
   Sleep 500

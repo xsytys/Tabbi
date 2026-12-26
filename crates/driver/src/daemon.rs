@@ -877,7 +877,11 @@ impl Daemon {
             "startup" => {
                 self.startup = platform::startup(Some(q["enabled"].as_bool().ok_or("enabled")?))?
             }
-            "import" => self.save(crate::migration::import(q["text"].as_str().ok_or("text")?)?)?,
+            "import" => {
+                let mut imported = crate::migration::import(q["text"].as_str().ok_or("text")?)?;
+                imported.updates = self.config.updates.clone();
+                self.save(imported)?
+            }
             "export" => {
                 let mut public = self.config.clone();
                 for p in &mut public.profiles {
@@ -916,7 +920,8 @@ impl Daemon {
                 self.refresh(true)?;
             }
             "diagnostics" => {
-                let v = self.status(false);
+                let mut v = self.status(false);
+                redact_diagnostics(&mut v);
                 return Ok(Value::String(
                     serde_json::to_string_pretty(&v).map_err(|e| e.to_string())?,
                 ));
@@ -968,6 +973,42 @@ impl Daemon {
         }
         Ok(self.status(cmd != "status" || q["revision"].as_u64() != Some(self.revision)))
     }
+}
+fn redact_diagnostics(v: &mut Value) {
+    if let Some(obj) = v.as_object_mut() {
+        obj.remove("logs");
+        obj.remove("locked");
+        if let Some(items) = obj.get_mut("devices").and_then(Value::as_array_mut) {
+            for item in items.iter_mut().filter_map(Value::as_object_mut) {
+                item.retain(|key, _| {
+                    matches!(
+                        key.as_str(),
+                        "parser"
+                            | "active"
+                            | "packets"
+                            | "rejected"
+                            | "hz"
+                            | "max_x"
+                            | "max_y"
+                            | "max_pressure"
+                            | "pen_buttons"
+                            | "aux_buttons"
+                    )
+                });
+            }
+        }
+        if let Some(monitors) = obj.get_mut("monitors").and_then(Value::as_array_mut) {
+            for monitor in monitors.iter_mut().filter_map(Value::as_object_mut) {
+                monitor.remove("name");
+            }
+        }
+    }
+}
+#[test]
+fn diagnostics_do_not_export_pen_or_identity() {
+    let mut v = json!({"logs":["PRIVATE"],"monitors":[{"name":"PRIVATE","w":80}],"devices":[{"x":0.2,"aux":1,"pressure":0.3,"profile":"PRIVATE","name":"PRIVATE","error":"PRIVATE","packets":1}]});
+    redact_diagnostics(&mut v);
+    assert_eq!(v, json!({"monitors":[{"w":80}],"devices":[{"packets":1}]}));
 }
 pub fn run() -> Result<()> {
     let mut pipe = ipc::Pipe::server()?;

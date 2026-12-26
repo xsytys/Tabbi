@@ -5,7 +5,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Tabbi;
 
-internal record Release(string format, string channel, string target, string version, string notes, Dictionary<string, Asset> files, int protocol = 0, string flavor = "");
+internal record Release(string format, string channel, string target, string version, string notes, Dictionary<string, Asset> files, int protocol = 0, string flavor = "", int layout = 1, Dictionary<string, Asset>? components = null);
 internal record Asset(string name, string sha256, long revision, long size = 0);
 internal static class Updates
 {
@@ -45,9 +45,18 @@ internal static class Updates
         Require(r.format == "Tabbi.release.1" && r.channel == channel && r.target == "win-x64" &&
             r.protocol == 1 && r.flavor == Flavor && ValidVersion(r.version) && RuntimeInformation.OSArchitecture == Architecture.X64 && OperatingSystem.IsWindowsVersionAtLeast(10)
             && r.notes.Length <= 16384 && r.files.Count is > 0 and <= 7, "Incompatible release");
+        Require(channel == "beta" || !r.version.Contains('-'), "Stable channel");
+        if (r.layout == 2)
+        {
+            // Older clients ignore this additional signed dictionary and update the app from v{version}.
+            Require(r.files.Count == 1 && r.files.ContainsKey("app") && r.components is { Count: <= 6 }, "Release layout");
+            foreach (var (key, asset) in r.components!)
+                Require(r.files.TryAdd(key, asset), "Duplicate component");
+        }
+        else Require(r.layout == 1 && r.components == null, "Unknown layout");
         foreach (var (key, a) in r.files)
         {
-            Require(Components.Contains(key) && Regex.IsMatch(a.name, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,120}\z") && a.revision > 0 && a.size >= 1 && a.size <= Limit(key) &&
+            Require((r.layout == 1 || a.name.StartsWith($"Tabbi-{r.version}-", StringComparison.Ordinal)) && Components.Contains(key) && Regex.IsMatch(a.name, @"\A[A-Za-z0-9][A-Za-z0-9_.-]{1,120}\z") && a.revision > 0 && a.size >= 1 && a.size <= Limit(key) &&
                 Regex.IsMatch(a.sha256, @"\A[\da-fA-F]{64}\z"), "Asset");
         }
         return r;
@@ -101,7 +110,16 @@ internal static class Updates
     {
         var target = Order(r.version);
         var current = Order(installed);
-        if (key == "app") return target > current;
+        if (key == "app")
+        {
+            if (target <= current) return false;
+            foreach (var part in new[] { "host", "core" })
+            {
+                var proof = Path.Combine(Root, Proof(part));
+                if (File.Exists(proof) && target < Order(BinaryVersion(Read(proof, 65536), part, HashFile(Path.Combine(Root, Binary(part))), pin))) return false;
+            }
+            return true;
+        }
         if (target.Major != current.Major || target < current) return false;
         if (key is "core" or "host")
         {
@@ -109,13 +127,15 @@ internal static class Updates
             var proof = Path.Combine(Root, Proof(key));
             return !File.Exists(proof) || target > Order(BinaryVersion(Read(proof, 65536), key, HashFile(Path.Combine(Root, Binary(key))), pin));
         }
-        return r.files[key].revision > Revision(key) && (target > current || !r.files.ContainsKey("app"));
+        return r.files[key].revision > Revision(key) && (target > current ||
+            !r.files.TryGetValue("app", out var app) || (r.layout == 2 && r.files[key].revision > app.revision));
     }
     internal static async Task<object> Handle(JsonObject q, Func<string, int, string?, Task<byte[]>>? download = null)
     {
         download ??= Download;
         var op = q.String("op"); var channel = q.String("channel"); var repo = q.String("repo"); var key = q.String("component");
         Require(op is "check" or "fetch" or "recover" || q["confirm"]?.GetValue<bool>() == true, "Confirmation required");
+        using var session = Exclusive(Path.Combine(Cache, "session.lock"));
         if (op == "recover") { Require(File.Exists(Journal), "No recovery pending"); Launch(true); return new { restarting = true }; }
         if (op == "rollback") { Prepare(null); Launch(false, rollback: true); return new { restarting = true }; }
         Require(channel is "stable" or "beta", "Channel");
@@ -125,7 +145,6 @@ internal static class Updates
         var raw = op == "check" ? await download(Source(repo, "tabbi-" + channel, "release" + Flavor + ".p7m"), 1 << 20, null) : Read(file);
         Phase("verifying");
         var release = Verify(raw, pin, channel);
-        Require(channel == "beta" || !release.version.Contains('-'), "Stable channel");
         var skipped = Path.Combine(Cache, channel + Flavor + ".skip");
         var noticeFile = Path.Combine(Cache, "notice.json");
         if (op == "skip-version")
@@ -143,7 +162,14 @@ internal static class Updates
             Release? prior = null;
             try { prior = Verify(Read(file), pin, channel); }
             catch (Exception e) when (e is InvalidDataException or CryptographicException or JsonException or IOException) { }
-            if (prior != null) Require(Order(release.version) >= Order(prior.version), "Stale manifest");
+            if (prior != null)
+            {
+                Require(Order(release.version) >= Order(prior.version), "Stale manifest");
+                if (prior.version == release.version)
+                    foreach (var (part, previous) in prior.files)
+                        Require(release.files.TryGetValue(part, out var item) &&
+                            (item == previous || (part != "app" && item.revision > previous.revision)), "Conflicting or stale component");
+            }
         }
         if (op == "check")
         {
@@ -174,7 +200,8 @@ internal static class Updates
         if (op == "fetch")
         {
             CheckSpace(Cache, a.size);
-            var url = Source(repo, "v" + release.version, a.name);
+            var tag = release.layout == 2 && key != "app" ? "tabbi-" + channel : "v" + release.version;
+            var url = Source(repo, tag, a.name);
             var signature = await download(url + ".p7s", 65536, null);
             Phase("download");
             var bytes = await download(url, (int)a.size, a.sha256);
@@ -229,7 +256,7 @@ internal static class Updates
     static void CheckRoot()
     {
         foreach (var path in new[] { Root, Transaction, Path.Combine(Root, "licenses") })
-            if (Directory.Exists(path)) Require(!File.GetAttributes(path).HasFlag(FileAttributes.ReparsePoint), "Linked folder");
+            Local(path);
     }
     static byte[] Seal(Dictionary<string, string> hashes) => ProtectedData.Protect(JsonSerializer.SerializeToUtf8Bytes(hashes),
         System.Text.Encoding.UTF8.GetBytes(Root), DataProtectionScope.CurrentUser);
@@ -243,21 +270,60 @@ internal static class Updates
     }
     internal static void Prepare(string? zip, string? expected = null, string key = "app", string? version = null)
     {
-        CheckRoot(); Require(!File.Exists(Journal), "Recovery required");
-        var installedBytes = Files.Sum(n => new FileInfo(Path.Combine(Root, n)).Length);
+        CheckRoot();
+        using var guard = Exclusive(Path.Combine(Transaction, "commit.lock"));
+        Require(!File.Exists(Journal), "Recovery required");
+        var installedBytes = Files.Select(n => Path.Combine(Root, n)).Concat(Directory.EnumerateFiles(Path.Combine(Root, "licenses"), "*.txt"))
+            .Sum(n => new FileInfo(Local(n)).Length);
         CheckSpace(Root, 2 * installedBytes + (zip == null ? installedBytes : new FileInfo(zip).Length));
         string id = Guid.NewGuid().ToString("N"); var dir = Path.Combine(Transaction, id);
+        try { Stage(dir, id, installedBytes, zip, expected, key, version); }
+        catch
+        {
+            // No published journal owns this fresh GUID. Only remove known
+            // staging files, without traversing links or unrelated folders.
+            try { if (!File.Exists(Journal)) DiscardStage(dir); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException) { }
+            throw;
+        }
+    }
+    static void DiscardStage(string dir)
+    {
+        foreach (var sub in new[] { "old", "new" })
+        {
+            var root = Local(Path.Combine(dir, sub));
+            var licenses = Local(Path.Combine(root, "licenses"));
+            if (Directory.Exists(licenses))
+            {
+                foreach (var file in Directory.EnumerateFiles(licenses, "*.txt")) File.Delete(Local(file));
+                Directory.Delete(licenses);
+            }
+            if (!Directory.Exists(root)) continue;
+            foreach (var name in Files.Append("hashes")) File.Delete(Local(Path.Combine(root, name)));
+            Directory.Delete(root);
+        }
+        if (!Directory.Exists(dir)) return;
+        foreach (var name in new[] { "settings.json", "settings.bak" }) File.Delete(Local(Path.Combine(dir, name)));
+        Directory.Delete(dir);
+    }
+    static void Stage(string dir, string id, long installedBytes, string? zip, string? expected, string key, string? version)
+    {
         var before = Path.Combine(dir, "old"); var after = Path.Combine(dir, "new");
         Directory.CreateDirectory(before); Directory.CreateDirectory(after);
         var next = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (zip != null)
         {
-            using var f = File.OpenRead(zip); Require(Convert.ToHexString(SHA256.HashData(f)) == expected!.ToUpperInvariant(), "Digest"); f.Position = 0;
+            using var f = File.OpenRead(Local(zip)); Require(Convert.ToHexString(SHA256.HashData(f)) == expected!.ToUpperInvariant(), "Digest"); f.Position = 0;
             using var z = new ZipArchive(f, ZipArchiveMode.Read);
-            Require(z.Entries.Count < 512, "Archive size");
+            Require(z.Entries.Count is > 0 and < 512, "Archive size");
+            long expanded = z.Entries.Sum(e => e.Length);
+            Require(expanded <= 256 << 20, "Uncompressed size");
+            CheckSpace(Root, installedBytes + expanded + (key == "app" ? z.Entries.Max(e => e.Length) : installedBytes));
             long sum = 0;
             foreach (var e in z.Entries)
             {
+                Require((e.ExternalAttributes & (int)FileAttributes.ReparsePoint) == 0 &&
+                    ((e.ExternalAttributes >> 16) & 0xF000) != 0xA000, "Linked entry");
                 string name = e.FullName.Replace('\\', '/');
                 if (key != "app") Require(name == Binary(key) || name == Proof(key), "Wrong component");
                 if (name is "portable.flag" or "licenses/") continue;
@@ -275,7 +341,7 @@ internal static class Updates
         }
         else
         {
-            var previous = File.ReadAllText(Path.Combine(Transaction, "previous"));
+            var previous = File.ReadAllText(Local(Path.Combine(Transaction, "previous")));
             Require(Guid.TryParseExact(previous, "N", out _), "Rollback index");
             var src = Path.Combine(Transaction, previous, "old");
             foreach (var (name, hash) in VerifyFolder(src))
@@ -289,13 +355,13 @@ internal static class Updates
             CheckName(name); var src = Path.Combine(Root, name);
             Require(!File.GetAttributes(src).HasFlag(FileAttributes.ReparsePoint), "Linked file");
             var dest = Path.Combine(before, name);
-            Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+            Directory.CreateDirectory(Local(Path.GetDirectoryName(dest)!));
             File.Copy(src, dest);
             old.Add(name, HashFile(dest));
             if (key != "app" && next.TryAdd(name, old[name]))
             {
                 var stage = Path.Combine(after, name);
-                Directory.CreateDirectory(Path.GetDirectoryName(stage)!);
+                Directory.CreateDirectory(Local(Path.GetDirectoryName(stage)!));
                 File.Copy(dest, stage);
             }
         }
@@ -312,7 +378,7 @@ internal static class Updates
     }
     static string Pending()
     {
-        var id = File.ReadAllText(Journal); Require(Guid.TryParseExact(id, "N", out _), "Transaction ID"); return id;
+        var id = File.ReadAllText(Local(Journal)); Require(Guid.TryParseExact(id, "N", out _), "Transaction ID"); return id;
     }
     [DllImport("kernel32.dll")]
     static extern nint GetStdHandle(int id);
@@ -457,7 +523,7 @@ internal static class Updates
         var args = Environment.GetCommandLineArgs(); var id = Pending();
         Require(args.Length == 7 && args[4] == id, "Transaction changed");
         var dir = Path.Combine(Transaction, id);
-        using var guard = new FileStream(Path.Combine(Transaction, "commit.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var guard = Exclusive(Path.Combine(Transaction, "commit.lock"));
         Require(Pending() == id, "Transaction changed");
         using var progress = new UpdateProgress();
         WaitForShutdown();
@@ -486,7 +552,7 @@ internal static class Updates
             }
         }
         var index = Path.Combine(Transaction, "previous");
-        string? retired = File.Exists(index) ? File.ReadAllText(index) : null;
+        string? retired = File.Exists(index) ? File.ReadAllText(Local(index)) : null;
         if (!restored) Save(index, System.Text.Encoding.ASCII.GetBytes(id));
         File.Delete(Journal);
         if (restored) StartGui().Dispose();

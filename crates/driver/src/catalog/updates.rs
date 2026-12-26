@@ -3,11 +3,7 @@
 use super::{Model, catalog, custom};
 use crate::Result;
 use serde::Deserialize;
-use std::{
-    fs,
-    io::{Read, Write},
-    path::Path,
-};
+use std::{fs, io::Read, path::Path};
 use windows_sys::Win32::Security::Cryptography::*;
 const MAX: usize = 4 * 1024 * 1024;
 const ACTIVE: &str = "catalog.p7m";
@@ -109,13 +105,7 @@ fn decode(dir: &Path, bytes: &[u8]) -> Result<(u64, Vec<Model>)> {
     Ok((bundle.revision, db))
 }
 fn replace(path: &Path, data: &[u8]) -> Result<()> {
-    let tmp = path.with_extension("pending");
-    let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
-    f.write_all(data)
-        .and_then(|_| f.sync_all())
-        .map_err(|e| e.to_string())?;
-    drop(f);
-    fs::rename(tmp, path).map_err(|e| e.to_string())
+    crate::config::replace_file(path, data).map_err(|e| e.to_string())
 }
 pub fn load(dir: &Path) -> (Vec<Model>, Option<String>) {
     let active = dir.join(ACTIVE);

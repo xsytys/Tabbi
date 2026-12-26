@@ -333,7 +333,13 @@ fn transfer(h: &Handle, event: &Handle, buf: &mut [u8], write: bool, stop: &Stop
             if GetOverlappedResult(h.0, &ov, &mut n, 0) != 0 {
                 return Ok(n as usize);
             }
-            return Err(error());
+            // ERROR_IO_INCOMPLETE must not let the stack buffer escape a pending request.
+            let code = GetLastError();
+            if code == ERROR_IO_INCOMPLETE {
+                CancelIoEx(h.0, &ov);
+                GetOverlappedResult(h.0, &ov, &mut n, 1);
+            }
+            return Err(std::io::Error::from_raw_os_error(code as i32).to_string());
         }
         let failure = if result == WAIT_FAILED {
             Some(error())

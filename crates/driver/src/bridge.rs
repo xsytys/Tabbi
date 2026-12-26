@@ -157,7 +157,7 @@ pub fn spawn() -> Result<Child> {
 }
 pub struct Bridge {
     child: Child,
-    input: ChildStdin,
+    input: Option<ChildStdin>,
     response: mpsc::Receiver<[u8; 32]>,
     errors: mpsc::Receiver<String>,
     flags: u8,
@@ -181,7 +181,8 @@ impl Bridge {
     fn connect(mut child: Child, q: Value) -> Result<Self> {
         let mut stdout = child.stdout.take().unwrap();
         let stderr = child.stderr.take().unwrap();
-        let input = child.stdin.take().unwrap();
+        let mut input = child.stdin.take().unwrap();
+        let (ready, writer) = mpsc::sync_channel(1);
         let (tx, response) = mpsc::sync_channel(1);
         let (err, errors) = mpsc::sync_channel(1);
         thread::spawn(move || {
@@ -190,6 +191,11 @@ impl Bridge {
             let _ = err.send(s);
         });
         thread::spawn(move || {
+            // The profile can exceed pipe capacity. Keep its write within the
+            // handshake deadline even when the host never starts reading.
+            if writeln!(input, "{q}").is_err() || ready.send(input).is_err() {
+                return;
+            }
             let mut b = [0; 32];
             if stdout.read_exact(&mut b[..4]).is_err() || tx.send(b).is_err() {
                 return;
@@ -198,18 +204,18 @@ impl Bridge {
         });
         let mut v = Self {
             child,
-            input,
+            input: None,
             response,
             errors,
             flags: 0,
             first: true,
             buffer: Vec::with_capacity(1052),
         };
-        writeln!(v.input, "{q}").map_err(|e| e.to_string())?;
         let hello = v.receive(4500)?;
         if hello[1..4] != [1, 66, 84] || hello[0] > 7 {
             return Err("OTD handshake".into());
         }
+        v.input = Some(writer.try_recv().map_err(|_| "Host input")?);
         v.flags = hello[0];
         Ok(v)
     }
@@ -261,7 +267,11 @@ impl Bridge {
         b.push(p.eraser as u8);
         b.extend_from_slice(&(raw.len() as u16).to_le_bytes());
         b.extend_from_slice(raw);
-        self.input.write_all(b).map_err(|e| e.to_string())?;
+        self.input
+            .as_mut()
+            .unwrap()
+            .write_all(b)
+            .map_err(|e| e.to_string())?;
         let r = self.receive(if self.first { 1000 } else { 32 })?;
         self.first = false;
         let n = |i: usize| u32::from_le_bytes(r[i..i + 4].try_into().unwrap());
@@ -294,7 +304,8 @@ impl Bridge {
 }
 impl Drop for Bridge {
     fn drop(&mut self) {
-        let _ = self.input.write_all(&[0]);
+        // EOF also shuts down the host when a failed plugin stopped reading.
+        drop(self.input.take());
         let start = Instant::now();
         while start.elapsed() < Duration::from_millis(150) {
             if self.child.try_wait().ok().flatten().is_some() {
@@ -310,6 +321,27 @@ impl Drop for Bridge {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn unresponsive_host_cannot_block_profile_write() {
+        let shell = PathBuf::from(std::env::var_os("SystemRoot").unwrap())
+            .join(r"System32\WindowsPowerShell\v1.0\powershell.exe");
+        let child = Command::new(shell)
+            .args([
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                "Start-Sleep -Seconds 12",
+            ])
+            .creation_flags(0x08000000)
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .unwrap();
+        let start = Instant::now();
+        assert!(Bridge::connect(child, Value::String("x".repeat(256 * 1024))).is_err());
+        assert!(start.elapsed() < Duration::from_secs(9));
+    }
     #[test]
     fn signed_pack_digest() {
         assert_eq!(

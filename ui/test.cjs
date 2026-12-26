@@ -13,7 +13,7 @@ for(const [lang,dictionary] of Object.entries(languages)){
 const js='const auditIndex='+read('audit.json')+';const pluginIndex='+read('catalog.json').replaceAll('<','\\u003c')+';\n'+read('extensions.js')+'\n'+read('tools.js')+'\n'+read('workbench.js')+'\n'+read('app.js');
 for(const [_,key] of js.matchAll(/\bt\('([^']+)'\)/g))assert.ok(en.includes(key),key);
 new Function('languages',js);
-const html=read('index.html').replace('/*STYLE*/',()=>read('style.css')).replace('/*I18N*/',()=>JSON.stringify(languages)).replace('/*APP*/',()=>js);
+const html=read('index.html').replaceAll('__TABBI_NONCE__','dGFiYmkxMjM=').replace('/*STYLE*/',()=>read('style.css')).replace('/*I18N*/',()=>JSON.stringify(languages)).replace('/*APP*/',()=>js);
 assert.ok(Buffer.byteLength(html)<1024*1024);
 console.log(codes.length+' locales, '+en.length+' keys, '+Buffer.byteLength(html)+' bytes');
 if(process.argv.includes('--browser'))run().catch(e=>{console.error(e);process.exitCode=1});
@@ -64,6 +64,15 @@ async function run(){
   const screenshot=async name=>{if(process.argv.includes('--screens'))await page.screenshot({path:path.join(__dirname,'..','build','publication','screens',name+'.png')})};
   await page.setContent(html);
   await page.waitForSelector('dialog[open]');
+  const blocked = await page.evaluate(async () => {
+    const seen = new Promise(resolve=>document.addEventListener('securitypolicyviolation',e=>resolve(e.effectiveDirective),{once:true}));
+    const probe=document.createElement('script');
+    probe.textContent='window.untrustedRan=true';document.body.append(probe);
+    return (await Promise.race([seen,new Promise(resolve=>setTimeout(resolve,1500))]))==='script-src-elem' && !window.untrustedRan;
+  });
+  if(!blocked)throw Error('Inline JS policy');
+  const violation=errors.findIndex(e=>e.includes('script-src')&&e.includes('inline'));
+  if(violation>=0)errors.splice(violation,1);
   await screenshot('wizard');
   await click('wizard:2');await click('wizard:3');await click('finish');
   await page.waitForFunction(()=>!document.querySelector('#shell').inert);
