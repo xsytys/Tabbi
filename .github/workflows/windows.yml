@@ -131,7 +131,23 @@ jobs:
           }
           $files=@(Get-ChildItem $out -File|Select-Object -ExpandProperty FullName)
           $extra=if($manifest.channel -eq 'beta'){@('--prerelease','--latest=false')}else{@('--latest')}
-          [IO.File]::WriteAllText("$PWD/build/notes.md",$manifest.notes)
+          $base="https://github.com/$env:GITHUB_REPOSITORY/releases/download/$tag/Tabbi-$($manifest.version)"
+          $notes=@(
+            "## Windows 10 and 11 · x64"
+            ""
+            "**[Download Setup]($base-Setup-x64.exe)** · [Portable ZIP]($base-Portable-x64.zip) · [Portable for .NET 10]($base-Portable-Net10-x64.zip)"
+            ""
+            "Choose Setup for a desktop shortcut. Choose Portable to keep your profiles next to the app. The smaller Net10 package requires the system-wide .NET 10 x64 runtime."
+            ""
+            "[Getting started in 10 languages](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/README.md) · [Инструкция на русском](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/README.ru.md) · [Tested plugins](https://github.com/$env:GITHUB_REPOSITORY/blob/$tag/PLUGIN_COMPATIBILITY.md)"
+            ""
+            "## Changes"
+            ""
+            ($manifest.notes -replace '\A[^\r\n]+[\r\n]+','')
+            ""
+            "The other assets are for the updater and integrity checks. Update metadata is signed. The EXE files have no Authenticode signature. See SHA256SUMS.txt for file hashes."
+          )
+          [IO.File]::WriteAllLines("$PWD/build/notes.md",$notes)
           gh release create $tag --verify-tag --title "Tabbi $tag" --notes-file build/notes.md @extra @files
           if($LASTEXITCODE){throw 'Version publish'}
           if(!$exists){

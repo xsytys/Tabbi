@@ -1,26 +1,41 @@
-# Tabbi
+# Tabbi · Windows 10 & 11 x64
 
-An independent Windows 10/11 x64 tablet driver in Rust. [Русский](README.ru.md) · [Downloads](https://github.com/XSYTYS/Tabbi/releases) · [Build from source](CONTRIBUTING.md) · [Guide](docs/UI.md)
+**English** · [Русский](README.ru.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Tiếng Việt](docs/i18n/README.vi.md)
 
-Map a tablet to one or more displays, calibrate pressure, use relative mouse or Windows Ink, switch profiles in the tray and inspect report timing. Compatible original OpenTabletDriver DLLs run in a separate process with your Windows permissions. Open **Filters → OTD · .NET 10 → Plugins** to inspect and explicitly trust packages. Competitive mode reduces preview updates and keeps the configured chain. Filters can add latency. Listing in OTD implies no approval by osu!.
+Tabbi is an independent, open-source driver for pen tablets, written in Rust. You can use the same tablet for drawing, playing osu! and working across multiple monitors. Save a profile for each task and switch from the Windows tray.
 
-[Device support](COMPATIBILITY.md) · [Tested plugins](PLUGIN_COMPATIBILITY.md) · [Limits](FEATURE_PARITY.md) · [Package measurements](docs/SIZE_AUDIT.md) · [Security](SECURITY.md). Tested on Windows 10 22H2 with simulated reports. Physical hardware and Windows 11 require verification.
+**[Download Tabbi for Windows](https://github.com/xsytys/Tabbi/releases/latest)** · [Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md)
 
-## Run
+## One tablet, different ways to use it
 
-Install the per-user setup package or extract the entire portable ZIP into a writable directory. Launch Tabbi.exe without elevation. The UI requires [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/). Windows Ink needs Windows 10 1809 or newer. The standard ZIP and Setup bundle .NET. The smaller Portable Net10 variant needs a system-wide .NET 10 x64 runtime for plugins and maintenance. Authenticode is optional. Compare the SHA-256 digest with a trusted copy before use. Keep Windows security checks enabled.
+- **Playing osu!** Start with a small area mapped to your game display. The Competitive preset starts with no filters. Turning Competitive mode on in your own profile keeps your area, bindings and filters. It refreshes the preview less often while processing every pen report.
+- **Drawing** Choose Draw for Windows Ink. If a light stroke comes out too heavy, adjust the pressure curve and try again in a blank document. Ink requires Windows 10 version 1809 or later and a compatible drawing app.
+- **Using two displays** Assign just the drawing screen to your pen. Matching the aspect ratio keeps circles from turning into ovals. You can also use relative movement like a mouse.
 
-Use Settings → Updates in builds with a publisher certificate. For a manual upgrade, exit from the tray first. Extract the new Portable ZIP over the old folder, preserving data. Use Setup for an installed copy.
+## Which file should I download?
 
-1. Stop other active tablet drivers normally. Connect your device and refresh detection. Output starts disabled. Some models require initialization when output is enabled.
-2. Choose Desktop for absolute mouse, Play for aspect matching or Draw for pen injection. The osu! / Competitive Mode preset uses absolute mapping with no filters. For an existing area and bindings, enable Competitive mode in Profiles and check the active filters. Select the destination monitor. Review the input area and bindings. Enable output explicitly, apply and try a blank document.
-3. Close the window to keep the tray icon. Use the tray to pause, change profiles or exit. Startup is opt-in. The installed app stores settings under %LOCALAPPDATA%\Tabbi. Portable uses the data directory beside portable.flag.
-4. For a headless session use tabbi-cli.exe start, status, profile Draw, enable, pause and stop. Each command is separate. Run tabbi-cli.exe help for the command summary. The daemon needs an interactive Windows session.
+| File | Choose it if… |
+|---|---|
+| **Setup** | You want a shortcut and a normal Windows uninstall option. Installs for your user account. |
+| **Portable** | You want to keep Tabbi and its settings together. Extract the entire ZIP into a writable folder. |
+| **Portable Net10** | You already have the system-wide [.NET 10 x64 runtime](https://dotnet.microsoft.com/download/dotnet/10.0). This smaller download uses it for plugins and updates. |
 
-See [the update guide](docs/UPDATES.md) for signed app and data updates. Opt-in metrics and position testing are in Diagnostics. The mapping page includes the area library, A/B and aspect calculator. Profiles includes share codes and rollback.
+Setup and Portable include .NET. All editions need [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). The EXE files have no Authenticode signature. Check the SHA-256 sums in the release before running them.
 
-Import keeps the OTD file intact and disables output. Check mappings after conversion. No third-party drivers are installed. Never run two output processes for the same tablet.
+## First run
 
-## Licensing
+1. Close any other driver controlling the same tablet. Connect the tablet and launch **Tabbi.exe** as a normal user. Output starts paused on a clean installation.
+2. Select your tablet, monitor and profile. Check the active area, pen tip and buttons. Enable output, apply the changes and test the corners of the screen.
+3. Close the window to keep Tabbi in the tray. Use the tray icon to pause output, switch profiles or exit. Starting with Windows is optional.
 
-Tabbi is unaffiliated with OpenTabletDriver. The driver, GUI and service use [LGPL-3.0-only](LICENSE). See [NOTICE](NOTICE.md) and [third-party notices](THIRD_PARTY_NOTICES.md) for individual licenses. Binary releases include Tabbi-source.zip with the upstream sources, build instructions and detailed guides.
+Installed settings live in `%LOCALAPPDATA%\Tabbi`. Portable keeps them in `data` beside `portable.flag`. Back up that folder before moving or replacing files. In Settings → Updates you can choose Stable or Beta, review the download and confirm installation.
+
+## Moving from OpenTabletDriver
+
+Import a copy of your OTD settings and check the mapping before enabling output. Open **Filters → OTD · .NET 10 → Plugins** to find original DLLs. Only trust packages whose author and behavior you know. They run in a separate process with your Windows permissions. Smoothing may reduce visible jitter at the cost of extra delay. An OTD catalog entry does not imply approval by osu!.
+
+**What we tested.** Tabbi includes 361 tablet definitions. We loaded 62 plugin versions against OTD 0.6.8.1. On 45 versions, specific functions were exercised in memory. The other 17 have only installation and loading tests. Windows 11 and physical tablet operation still need verification. See [known limits](FEATURE_PARITY.md) and [input behavior](docs/INPUT.md).
+
+Tabbi is independent of the OpenTabletDriver team. The driver, interface and service use [LGPL-3.0-only](LICENSE). [Credits](NOTICE.md) · [Third-party licenses](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Report a bug](https://github.com/xsytys/Tabbi/issues)
+
+The full source, guides and upstream code are included in `Tabbi-source.zip`.
