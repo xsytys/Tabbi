@@ -1,0 +1,595 @@
+{
+  "revision": "b3cb6adb6e3451a42cea86f1e3497a3bd5520065",
+  "items": [
+    {
+      "name": "AbstractQbit\u0027s Radial Follow Smoothing",
+      "author": "AbstractQbit",
+      "owner": "AbstractQbit",
+      "url": "https://github.com/AbstractQbit/AbstractOTDPlugins",
+      "version": "0.3.0.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Additional Keys",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Additional-Keys",
+      "version": "1.0.0",
+      "min": "0.6.0.3",
+      "max": "0.6.8.0",
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Adryzz\u0027s Custom Filter",
+      "author": "Adryzz",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/CustomFilter",
+      "version": "2.3.0.0",
+      "min": "0.6.3.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "AudioToggle",
+      "author": "Adryzz",
+      "owner": "Adryzz",
+      "url": "https://github.com/adryzz/AdryzzOTDTools",
+      "version": "0.5.1",
+      "min": "0.5.2.3",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "BetterCalibrator",
+      "author": "TheBlueOompaLoompa",
+      "owner": "TheBlueOompaLoompa",
+      "url": "https://github.com/TheBlueOompaLoompa/BetterCalibrator",
+      "version": "0.3.0",
+      "min": "0.6.6.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "BezierInterpolator",
+      "author": "AbstractQbit",
+      "owner": "AbstractQbit",
+      "url": "https://github.com/AbstractQbit/AbstractOTDPlugins",
+      "version": "0.3.1.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Chatter Generator",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Chatter_Generator",
+      "version": "0.2.2.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Circular Area",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Circular_Area",
+      "version": "3.2.1.0",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Cycle Keybind",
+      "author": "Ashesh3",
+      "owner": "Ashesh3",
+      "url": "https://github.com/Ashesh3/OTDCycleBind",
+      "version": "0.1.0.0",
+      "min": "0.6.3.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "DevocubFilters",
+      "author": "OpenTabletDriver",
+      "owner": "OpenTabletDriver",
+      "url": "https://github.com/OpenTabletDriver/TabletDriverFilters",
+      "version": "0.3.1.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "DragThreshold",
+      "author": "rinormaloku",
+      "owner": "rinormaloku",
+      "url": "https://github.com/rinormaloku/DragThreshold",
+      "version": "1.6.0",
+      "min": "0.6.6.2",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "DualActionBinds",
+      "author": "jamesbt365",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/DualActionBinds",
+      "version": "1.1.2",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Enhanced Output Modes",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/OTD.EnhancedOutputMode",
+      "version": "1.2.1",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Erase Button",
+      "author": "clarence112",
+      "owner": "clarence112",
+      "url": "https://github.com/clarence112/OTD-Eraser-Button-Plugin",
+      "version": "1.0.0",
+      "min": "0.6.6.2",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Flip Axes",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Flip_Axes",
+      "version": "0.0.4.0",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Gess1t\u0027s Area Randomizer",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Gess1t-s-Area-Randomizer/",
+      "version": "1.1.2",
+      "min": "0.5.2.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Gess1t\u0027s Proxy API",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Gess1t-s-Proxy-API",
+      "version": "1.0.1",
+      "min": "0.5.2.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "HawkuFilters",
+      "author": "OpenTabletDriver",
+      "owner": "OpenTabletDriver",
+      "url": "https://github.com/OpenTabletDriver/TabletDriverFilters",
+      "version": "0.3.1.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Hover Distance Limiter",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Hover_Distance_Limiter",
+      "version": "0.1.5.0",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "jaaakb\u0027s ScuffedInter-Extrapolator",
+      "author": "asrfggafgsdf",
+      "owner": "asrfggafgsdf",
+      "url": "https://github.com/asrfggafgsdf/scuffed-interp-extrap",
+      "version": "1.1.1",
+      "min": "0.6.3.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Kuuube\u0027s CHATTER EXTERMINATOR",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Kuuube-s-CHATTER-EXTERMINATOR",
+      "version": "1.1.1.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "LED Sandbox",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/OTD.LEDSandbox",
+      "version": "1.0.5",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "MabletMapping",
+      "author": "shmkle",
+      "owner": "shmkle",
+      "url": "https://github.com/shmkle/MabletMapping",
+      "version": "1.2.1",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "MeL",
+      "author": "X9VoiD",
+      "owner": "X9VoiD",
+      "url": "https://github.com/X9VoiD/VoiDPlugins",
+      "version": "0.4.1",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Monitor Toggle",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Monitor_Toggle",
+      "version": "0.1.0.0",
+      "min": "0.6.3.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "moonlight suite",
+      "author": "cfm-miku-en",
+      "owner": "cfm-miku-en",
+      "url": "https://github.com/cfm-miku-en/moonlight-suite/tree/main",
+      "version": "2.1.0.0",
+      "min": "0.6.6.2",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "MouseUtils",
+      "author": "SelenainRanger",
+      "owner": "SelenainRanger",
+      "url": "https://github.com/SelenianRanger/MouseUtils",
+      "version": "1.0.1.0",
+      "min": "0.6.2.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "nzbasic\u0027s Hand Speed Viewer",
+      "author": "nzbasic",
+      "owner": "nzbasic",
+      "url": "https://github.com/nzbasic/Hand-Speed",
+      "version": "1.4.1",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "OemKill",
+      "author": "X9VoiD",
+      "owner": "X9VoiD",
+      "url": "https://github.com/X9VoiD/VoiDPlugins",
+      "version": "0.2.2.2",
+      "min": "0.5.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "OnTake\u0027s Frenet-Serret Frame Predictor",
+      "author": "make-42",
+      "owner": "make-42",
+      "url": "https://github.com/make-42/otd-frenet-serret-frame-predictor",
+      "version": "1.1.0",
+      "min": "0.6.7.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "OpenKneeboard OTD-IPC",
+      "author": "Fred Emmott",
+      "owner": "Fred Emmott",
+      "url": "https://github.com/OpenKneeboard/OTD-IPC",
+      "version": "2.0.0.97",
+      "min": "0.6.0.4",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "OTD.Backport",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/OTD.Backport/",
+      "version": "1.0.6",
+      "min": "0.5.2.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Precision Control",
+      "author": "X9VoiD",
+      "owner": "X9VoiD",
+      "url": "https://github.com/X9VoiD/VoiDPlugins",
+      "version": "0.4.1",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Preset Bindings",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Preset.Binding",
+      "version": "1.2.0",
+      "min": "0.6.0.3",
+      "max": "0.6.5.1",
+      "license": "MIT"
+    },
+    {
+      "name": "PSSA",
+      "author": "jamesbt365",
+      "owner": "jamesbt365",
+      "url": "https://github.com/jamesbt365/PSSA",
+      "version": "0.2",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Reconstructor",
+      "author": "X9VoiD",
+      "owner": "X9VoiD",
+      "url": "https://github.com/X9VoiD/VoiDPlugins",
+      "version": "0.4.1",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Relative Mode Area",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/RelativeModeArea/",
+      "version": "1.0.3",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "Rotation Tools",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/rotation_tools",
+      "version": "0.0.1.0",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "ScriptRunner",
+      "author": "X9VoiD",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/VoiDPlugins",
+      "version": "0.5.0",
+      "min": "0.6.6.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Scroll Bindings",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Scroll-Bindings/",
+      "version": "1.2.1",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "sin(cursor)",
+      "author": "AbstractQbit",
+      "owner": "AbstractQbit",
+      "url": "https://github.com/AbstractQbit/AbstractOTDPlugins",
+      "version": "0.1.0.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Slimy Scylla",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Slimy_Scylla",
+      "version": "0.1.8.0",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Spectral Reconstructor",
+      "author": "Vestaia",
+      "owner": "Vestaia",
+      "url": "https://github.com/Vestaia/Spectral-Reconstructor",
+      "version": "1.1.5.0",
+      "min": "0.6.7.0",
+      "max": null,
+      "license": "SUL-1.0"
+    },
+    {
+      "name": "SpringInterpolator",
+      "author": "imkunet",
+      "owner": "imkunet",
+      "url": "https://github.com/imkunet/SpringInterpolator",
+      "version": "0.2.0",
+      "min": "0.6.0.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Stroke Snapping",
+      "author": "nahkd123",
+      "owner": "nahkd123",
+      "url": "https://github.com/nahkd123/StrokeSnapping",
+      "version": "1.1.0.0",
+      "min": "0.6.6.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Tablet Area Randomizer",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Tablet_Area_Randomizer",
+      "version": "0.3.2.0",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Tablet Calibration",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Tablet_Calibration",
+      "version": "0.0.4.0",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Tablet Debounce",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/Tablet_Debounce",
+      "version": "0.1.2.0",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Temporal Resampler",
+      "author": "shmkle",
+      "owner": "shmkle",
+      "url": "https://github.com/shmkle/TemporalResampler",
+      "version": "1.5.1",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "The Saturn Collection",
+      "author": "shreddism",
+      "owner": "shreddism",
+      "url": "https://github.com/shreddism/TheSaturnCollection",
+      "version": "1.2.2.0",
+      "min": "0.6.6.2",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Tilt Calibration",
+      "author": "Vineyo",
+      "owner": "Vineyo",
+      "url": "https://github.com/Vineyo/Tilt-Calibration",
+      "version": "2.0.1",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Touch Gestures Installer",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/Touch-Gestures/",
+      "version": "1.0.2",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "TouchEmu",
+      "author": "X9VoiD",
+      "owner": "X9VoiD",
+      "url": "https://github.com/X9VoiD/VoiDPlugins",
+      "version": "0.4.1",
+      "min": "0.6.1.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "UX Remote",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/OTD.UX.Remote",
+      "version": "1.0.2",
+      "min": "0.6.4.0",
+      "max": "0.6.5.1",
+      "license": "MIT"
+    },
+    {
+      "name": "VMultiMode",
+      "author": "X9VoiD",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/VoiDPlugins",
+      "version": "0.5.5",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Wheel Addon",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/WheelAddon",
+      "version": "1.0.7",
+      "min": "0.5.3.3",
+      "max": null,
+      "license": "MIT"
+    },
+    {
+      "name": "Windows Ink",
+      "author": "X9VoiD",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/VoiDPlugins",
+      "version": "0.5.5",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Windows Pen Pointer",
+      "author": "Kuuuube",
+      "owner": "Kuuuube",
+      "url": "https://github.com/Kuuuube/VoiDPlugins",
+      "version": "0.5.6",
+      "min": "0.6.8.0",
+      "max": null,
+      "license": "GPL-3.0-only"
+    },
+    {
+      "name": "Wireless Kit Addon",
+      "author": "Gess1t",
+      "owner": "Gess1t",
+      "url": "https://github.com/Mrcubix/WirelessKitAddon",
+      "version": "1.0.5",
+      "min": "0.6.4.0",
+      "max": null,
+      "license": "MIT"
+    }
+  ]
+}

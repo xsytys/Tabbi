@@ -1,0 +1,104 @@
+global using System.Text.Json;
+global using System.Text.Json.Nodes;
+global using System.Security.Cryptography;
+global using System.IO.Compression;
+global using System.Text.RegularExpressions;
+global using static Tabbi.Util;
+namespace Tabbi;
+
+internal static class Util
+{
+    internal const string VersionName = "1.0.0";
+    internal static readonly Version Api = new("0.6.8.1");
+    internal static string Data = "";
+    internal static string Root = "";
+    internal static string PathIn(string path) => Path.Combine(Data, path);
+    internal static string String(this JsonNode? j, string k) => j?[k]?.GetValue<string>() ?? "";
+    internal static string Hash(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));
+    internal static string HashFile(string file) { using var stream = File.OpenRead(file); return Convert.ToHexString(SHA256.HashData(stream)); }
+    internal static byte[] Read(string file, int max = 1 << 20)
+    {
+        using var s = File.OpenRead(file);
+        if (s.Length is < 1 || s.Length > max) throw new InvalidDataException("Size limit");
+        var data = new byte[s.Length]; s.ReadExactly(data); return data;
+    }
+    internal static JsonObject JsonFile(string path, int max = 1 << 20) => JsonNode.Parse(Read(path, max))!.AsObject();
+    internal static void Save(string file, byte[] bytes)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        string tmp = file + "." + Guid.NewGuid().ToString("N");
+        try
+        {
+            using (var f = new FileStream(tmp, FileMode.CreateNew, FileAccess.Write, FileShare.None)) { f.Write(bytes); f.Flush(true); }
+            File.Move(tmp, file, true);
+        }
+        finally { File.Delete(tmp); }
+    }
+    internal static void Write(string file, object obj) => Save(file, JsonSerializer.SerializeToUtf8Bytes(obj));
+    internal static void Require(bool ok, string msg) { if (!ok) throw new InvalidDataException(msg); }
+    internal static void Reply(object obj) { Console.WriteLine(JsonSerializer.Serialize(obj)); Console.Out.Flush(); }
+    internal static async Task<byte[]> Download(string url, int max, string? expected = null)
+    {
+        using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("Tabbi/1.0");
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+        var uri = new Uri(url);
+        for (int i = 0; i < 5; i++)
+        {
+            Require(uri.Scheme == "https" && uri.IsDefaultPort && uri.UserInfo == "" &&
+                uri.Host is "github.com" or "api.github.com" or "codeload.github.com" or "release-assets.githubusercontent.com" or "objects.githubusercontent.com" or "github-releases.githubusercontent.com", "HTTPS GitHub URL required");
+            using var res = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+            if ((int)res.StatusCode is >= 300 and < 400 && res.Headers.Location is { } next) { uri = new Uri(uri, next); continue; }
+            if ((int)res.StatusCode is 429 or 403)
+                throw new IOException($"GitHub HTTP {(int)res.StatusCode} · Retry-After {res.Headers.RetryAfter?.ToString() ?? "—"}");
+            res.EnsureSuccessStatusCode();
+            var size = res.Content.Headers.ContentLength ?? 0;
+            Require(size <= max, "Download limit");
+            using var stream = await res.Content.ReadAsStreamAsync(cts.Token);
+            using var buffer = new MemoryStream((int)size);
+            var block = new byte[65536]; int n; long nextReport = 0;
+            while ((n = await stream.ReadAsync(block, cts.Token)) != 0)
+            {
+                Require(buffer.Length + n <= max, "Download limit");
+                buffer.Write(block, 0, n);
+                if (buffer.Length >= nextReport) { Reply(new { progress = buffer.Length, total = size }); nextReport = buffer.Length + 1048576; }
+            }
+            var b = buffer.ToArray();
+            Require(b.Length > 0 && (size == 0 || size == b.Length) && (expected == null || Hash(b) == expected.ToUpperInvariant()), "SHA-256 or length mismatch");
+            Reply(new { progress = b.Length, total = b.Length }); return b;
+        }
+        throw new InvalidDataException("Too many redirects");
+    }
+    internal static byte[] Entry(ZipArchiveEntry e, int max)
+    {
+        Require(e.Length >= 0 && e.Length <= max, "ZIP size");
+        using var f = e.Open(); var b = new byte[e.Length]; f.ReadExactly(b); Require(f.ReadByte() < 0, "ZIP size"); return b;
+    }
+}
+internal static class Program
+{
+    static async Task<int> Main(string[] args)
+    {
+        try
+        {
+
+            Root = Path.GetFullPath(args[0]); Data = Path.GetFullPath(args[1]);
+            if (args.Length == 6 && args[2] == "--commit") { Updates.Commit(); return 0; }
+            var q = JsonNode.Parse(Console.ReadLine()!)!.AsObject();
+            var op = q.String("op");
+            if (op == "run") { Host.Run(q); return 0; }
+            object result = op switch
+            {
+                "sync" or "packages" or "install" or "import" or "scan" or "inspect" or "trust" or "revoke" or "uninstall" or "otd-settings" => await Packages.Handle(q),
+                "check" or "fetch" or "apply" or "rollback" or "recover" => await Updates.Handle(q),
+                _ => throw new InvalidOperationException("Unknown operation")
+            };
+            Reply(new { result }); return 0;
+        }
+        catch (Exception e)
+        {
+            var error = e.GetBaseException().Message;
+            Console.Error.WriteLine(error); return 1;
+        }
+    }
+}

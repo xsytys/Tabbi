@@ -1,0 +1,9 @@
+[package]
+name = "tabbi-protocols"
+version = "0.1.0"
+license = "LGPL-3.0-or-later"
+edition = "2024"
+
+[[bench]]
+name = "parsers"
+harness = false

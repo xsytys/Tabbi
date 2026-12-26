@@ -1,0 +1,37 @@
+#![deny(unsafe_op_in_unsafe_fn)]
+#[cfg(not(all(target_os = "windows", target_arch = "x86_64")))]
+compile_error!("Tabbi requires Windows x86-64");
+pub mod bridge;
+pub mod catalog;
+pub mod config;
+pub mod journal;
+pub mod maintenance;
+pub mod metrics;
+pub mod migration;
+pub type Result<T> = std::result::Result<T, String>;
+pub fn wide(s: &str) -> Vec<u16> {
+    s.encode_utf16().chain([0]).collect()
+}
+pub fn error() -> String {
+    std::io::Error::last_os_error().to_string()
+}
+pub fn data_dir() -> std::path::PathBuf {
+    let root = std::env::current_exe()
+        .expect("exe")
+        .parent()
+        .unwrap()
+        .to_path_buf();
+    if root.join("portable.flag").is_file() {
+        root.join("data")
+    } else {
+        std::path::PathBuf::from(std::env::var_os("LOCALAPPDATA").expect("LOCALAPPDATA"))
+            .join("Tabbi")
+    }
+}
+
+pub mod daemon;
+pub mod hid;
+pub mod ipc;
+mod output;
+pub mod pipeline;
+pub mod platform;

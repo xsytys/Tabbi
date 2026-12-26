@@ -1,0 +1,24 @@
+name: Windows build dependencies
+description: Install pinned .NET and Windows build tools for x64
+runs:
+  using: composite
+  steps:
+    - shell: pwsh
+      run: |
+        rustup toolchain install stable-x86_64-pc-windows-gnu --profile minimal --component rustfmt,clippy
+        rustup override set stable-x86_64-pc-windows-gnu
+        if (!(Get-Command windres.exe -ErrorAction Ignore)) {
+          Invoke-WebRequest 'https://github.com/niXman/mingw-builds-binaries/releases/download/16.2.0-rt_v14-rev1/x86_64-16.2.0-release-posix-seh-ucrt-rt_v14-rev1.7z' -OutFile .tools/mingw.7z
+          if ((Get-FileHash .tools/mingw.7z).Hash -ne '26788998D615856A915E1EEACB0854FCE87BC608FA9A0C16F96BCBFDCF3415C0') { throw 'MinGW checksum' }
+          7z x .tools/mingw.7z -o.tools -y | Out-Null
+          "$PWD\.tools\mingw64\bin" | Out-File $env:GITHUB_PATH -Append
+        }
+        Invoke-WebRequest 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip' -OutFile .tools/nsis.zip
+        if ((Get-FileHash .tools/nsis.zip).Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') { throw 'NSIS checksum' }
+        Expand-Archive .tools/nsis.zip .tools
+        if(!(dotnet --list-sdks | Where-Object {$_ -match '^10[.]0[.]405 '})){
+          Invoke-WebRequest 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip' -OutFile .tools/net10.zip
+          if((Get-FileHash .tools/net10.zip -Algorithm SHA512).Hash -ne '0f6f74b00a3a610520f722ae54ef00fdd5039df797eae23f42ed705a0d7d156759ca4aedbf888f5039d60d75e9a547e330e03e3f73a567a06c519fb09237c282'){throw 'SDK digest'}
+          [IO.Compression.ZipFile]::ExtractToDirectory("$PWD/.tools/net10.zip","$PWD/.tools/net10")
+        }
+        . ./dev.ps1
