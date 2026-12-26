@@ -75,7 +75,10 @@ pub struct Pipe {
 }
 impl Pipe {
     pub fn server() -> Result<Self> {
-        let acl = wide(&format!("D:P(A;;GA;;;{})", sid()?));
+        // Elevated tokens may default to the Administrators group as owner.
+        // Match the exact per-user owner check in client() for every token.
+        let user = sid()?;
+        let acl = wide(&format!("O:{user}D:P(A;;GA;;;{user})"));
         // SAFETY: descriptor remains alive through CreateNamedPipe. Remote clients rejected.
         unsafe {
             let mut ptr = null_mut();
@@ -314,15 +317,17 @@ pub fn ensure_mode(safe: bool) -> Result<()> {
     }
     let _thread = Handle::new(info.hThread)?;
     let child = Handle::new(info.hProcess)?;
+    let mut last_error = String::new();
     for _ in 0..60 {
         std::thread::sleep(Duration::from_millis(50));
-        if request(&status).is_ok() {
-            return Ok(());
+        match request(&status) {
+            Ok(_) => return Ok(()),
+            Err(e) => last_error = e,
         }
         // SAFETY: owned process handle is valid for this wait.
         if unsafe { WaitForSingleObject(child.0, 0) } == WAIT_OBJECT_0 {
-            break;
+            return Err(format!("Tabbi daemon exited during startup ({last_error})"));
         }
     }
-    Err("Tabbi daemon".into())
+    Err(format!("Tabbi daemon startup timeout ({last_error})"))
 }
