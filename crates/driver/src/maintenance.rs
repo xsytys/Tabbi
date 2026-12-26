@@ -89,6 +89,7 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
             | "uninstall"
             | "otd-settings"
             | "check"
+            | "skip-version"
             | "fetch"
             | "apply"
             | "rollback"
@@ -108,7 +109,7 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     {
         return Err("Pause output before updating".into());
     }
-    if matches!(op.as_str(), "check" | "fetch" | "apply") {
+    if matches!(op.as_str(), "check" | "skip-version" | "fetch" | "apply") {
         let config = crate::config::Config::load(&crate::data_dir())?;
         q["installed"] = json!(env!("CARGO_PKG_VERSION"));
         q["channel"] = json!(if config.updates.beta {
@@ -135,8 +136,9 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
         {
             if op == "check"
                 && let Ok(raw) = std::fs::read(dir.join("updates/notice.json"))
-                && raw.len() < 65536
+                && raw.len() < 1024 * 1024
                 && let Ok(v) = serde_json::from_slice::<Value>(&raw)
+                && v["installed"] == q["installed"]
                 && v["repo"] == q["repo"]
                 && v["channel"] == q["channel"]
                 && v["available"].as_array().is_some_and(|a| {
@@ -208,7 +210,9 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
         }
     });
     let timeout = if matches!(op.as_str(), "sync" | "install" | "fetch" | "check") {
-        200
+        390
+    } else if matches!(op.as_str(), "apply" | "rollback") {
+        120
     } else {
         20
     };
@@ -217,7 +221,20 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     loop {
         match rx.recv_timeout(Duration::from_millis(100)) {
             Ok(v) if v.get("progress").is_some() => progress(v),
-            Ok(v) => result = v.get("result").cloned(),
+            Ok(v) => {
+                result = v.get("result").cloned();
+                // Wait for the RPC process, not EOF from a detached installer.
+                if result.as_ref().is_some_and(|r| r["restarting"] == true) {
+                    while now.elapsed() <= Duration::from_secs(timeout) {
+                        if let Some(status) = child.try_wait().map_err(|e| e.to_string())? {
+                            return result
+                                .filter(|_| status.success())
+                                .ok_or_else(|| "Update handoff failed".into());
+                        }
+                        thread::sleep(Duration::from_millis(10));
+                    }
+                }
+            }
             Err(mpsc::RecvTimeoutError::Disconnected) => {
                 if let Ok(Some(status)) = child.try_wait() {
                     if status.success() {

@@ -274,5 +274,12 @@
   "dualAdvice": "Weist mehrere Tastenaktionen zu.",
   "latestVersion": "Neueste Version",
   "checkedAt": "Zuletzt geprüft",
-  "pauseOutput": "Zuerst Stiftausgabe pausieren und die Änderung übernehmen."
+  "pauseOutput": "Zuerst Stiftausgabe pausieren und die Änderung übernehmen.",
+  "later": "Später",
+  "skipVersion": "Version überspringen",
+  "notifications": "Über Updates benachrichtigen",
+  "changelog": "Änderungen",
+  "noHistory": "Nach Updates suchen, um die Änderungen zu sehen.",
+  "verifying": "Signatur und Prüfsumme werden geprüft",
+  "backup": "Dateien und Einstellungen werden gesichert"
 }

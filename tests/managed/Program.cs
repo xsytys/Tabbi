@@ -33,10 +33,22 @@ byte[] Sign(object content)
     return cms.Encode();
 }
 var manifest = new Release("Tabbi.release.1", "stable", "win-x64", "0.5.0", "ok", new() { { "app", new Asset("Tabbi.zip", new string('A', 64), 1, 200) } }, 1);
+byte[] Detached(byte[] bytes)
+{
+    var cms = new SignedCms(new ContentInfo(bytes), true);
+    cms.ComputeSignature(new CmsSigner(cert) { IncludeOption = X509IncludeOption.EndCertOnly });
+    return cms.Encode();
+}
 var signed = Sign(manifest);
 Require(Updates.Verify(signed, cert.RawData, "stable").version == "0.5.0", "CMS");
 Deny(() => Updates.Verify(signed, cert.RawData, "beta"));
 Deny(() => Updates.Verify(signed, [0, 1], "stable"));
+Deny(() => Updates.Verify(Sign(manifest with { flavor = "-net10" }), cert.RawData, "stable"));
+Deny(() => Updates.RequireSpace(1, 200));
+Updates.RequireSpace(10 << 20, 1 << 20);
+Deny(() => Updates.Order("1.0.01"));
+Deny(() => Updates.Order("1.0.1-beta.08"));
+Require(Updates.Order("2.0.0-beta.1") > Updates.Order("1.99.99"), "Major order");
 Deny(() => Updates.Verify(Sign(manifest with { target = "win-arm64" }), cert.RawData, "stable"));
 signed[^1] ^= 1; Deny(() => Updates.Verify(signed, cert.RawData, "stable"));
 Console.WriteLine("CMS pin, signature, channel, platform checks passed");
@@ -72,18 +84,45 @@ var preview = manifest with { version = "1.0.1", files = new() { ["locales"] = n
 var request = new JsonObject { ["op"] = "check", ["repo"] = "local/project", ["channel"] = "stable", ["installed"] = "1.0.0", ["component"] = "locales" };
 Task<byte[]> Fetch(string url, int max, string? expected)
 {
-    Require(max == 1 << 20 && url == "https://github.com/local/project/releases/download/" +
+    if (url == "https://github.com/local/project/releases/download/v1.0.1/locale.json.p7s" && max == 65536)
+        return Task.FromResult(Detached(language));
+    Require(max == (expected == null ? 1 << 20 : language.Length) && url == "https://github.com/local/project/releases/download/" +
         (expected == null ? "tabbi-stable/release.p7m" : "v1.0.1/locale.json"), "Release route");
     return Task.FromResult(expected == null ? Sign(preview) : language);
 }
+foreach (var failure in new Exception[] { new HttpRequestException("offline"), new HttpRequestException("unavailable", null, System.Net.HttpStatusCode.ServiceUnavailable), new TaskCanceledException("timeout") })
+{
+    try { await Updates.Handle(request, (_, _, _) => Task.FromException<byte[]>(failure)); throw new Exception("Network failure ignored"); }
+    catch (Exception e) when (e == failure) { }
+    Require(!File.Exists(PathIn("updates/notice.json")), "Failed check changed cache");
+}
+Write(PathIn("github-retry"), DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60);
+Deny(() => Download("https://example.invalid", 16).GetAwaiter().GetResult());
+File.Delete(PathIn("github-retry"));
+Deny(() => Download("http://github.com", 16).GetAwaiter().GetResult());
 var notice = JsonSerializer.SerializeToNode(await Updates.Handle(request, Fetch))!;
+Require(notice["history"]!.AsArray().Count == 1, "Release history");
 Require(notice["available"]![0]!.GetValue<string>() == "locales" && notice["sizes"]!["locales"]!.GetValue<long>() == language.Length, "Notice");
+request["op"] = "skip-version";
+request["version"] = "1.0.1";
+request["confirm"] = true;
+await Updates.Handle(request);
+request["op"] = "check";
+Require(JsonSerializer.SerializeToNode(await Updates.Handle(request, Fetch))!["skipped"]!.GetValue<bool>(), "Skipped version");
 request["op"] = "fetch";
+request["confirm"] = false;
 Deny(() => Updates.Handle(request, (_, _, _) => Task.FromResult(new byte[] { 1 })).GetAwaiter().GetResult());
+Deny(() => Updates.Handle(request, (url, max, hash) => hash == null ? Fetch(url, max, hash) : throw new IOException("connection reset")).GetAwaiter().GetResult());
+Deny(() => Updates.Handle(request, (_, _, hash) => Task.FromResult(hash == null ? Detached([0]) : language)).GetAwaiter().GetResult());
+Require(!File.Exists(PathIn("updates/" + Hash(language) + ".package")), "Interrupted package cached");
 await Updates.Handle(request, Fetch);
 request["op"] = "apply";
 Deny(() => Updates.Handle(request).GetAwaiter().GetResult());
 request["confirm"] = true;
+var cachedSig = PathIn("updates/" + Hash(language) + ".package.p7s");
+Save(cachedSig, Detached([42]));
+Deny(() => Updates.Handle(request).GetAwaiter().GetResult());
+Save(cachedSig, Detached(language));
 await Updates.Handle(request);
 Require(File.Exists(PathIn("locales.bundle")), "Signed overlay");
 Deny(() => Updates.Handle(request).GetAwaiter().GetResult());

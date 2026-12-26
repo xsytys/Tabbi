@@ -28,7 +28,7 @@ async function run(){
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
   await page.evaluate(()=>{
    const p={name:'Desktop',app:'',device:'',mode:'absolute',monitor:'',tablet:{w:0,h:0,x:0,y:0},display:{w:0,h:0,x:0,y:0},rotation:0,lock_aspect:false,limit:false,sensitivity_x:10,sensitivity_y:10,reset_ms:100,threshold:1,curve:[0,.25,.5,.75,1],tip:'left',buttons:['right','middle'],aux:[],filters:[]};
-   const fixture={running:true,version:'1.0.0',revision:1,devices:[],hid_count:12,models:361,logs:[],startup:false,monitors:[{x:0,y:0,w:1920,h:1080,name:'DISPLAY1',primary:true},{x:-1280,y:0,w:1280,h:720,name:'DISPLAY2',primary:false}],config:{language:'auto',theme:'system',advanced:false,auto_profile:false,active:p.name,enabled:false,welcome:true,favorites:[],profiles:[p]}};
+   const fixture={running:true,version:'1.0.1-beta.1',revision:1,devices:[],hid_count:12,models:361,logs:[],startup:false,monitors:[{x:0,y:0,w:1920,h:1080,name:'DISPLAY1',primary:true},{x:-1280,y:0,w:1280,h:720,name:'DISPLAY2',primary:false}],config:{language:'auto',theme:'system',advanced:false,auto_profile:false,active:p.name,enabled:false,welcome:true,favorites:[],profiles:[p]}};
    window.fixture=fixture;
    let callback;
    window.commands=[];
@@ -61,13 +61,21 @@ async function run(){
   });
   const click=key=>page.locator('dialog[open] [data-act="'+key+'"],body:not(:has(dialog[open])) [data-act="'+key+'"]').first().click();
   const field=key=>page.locator('main [data-path="'+key+'"]');
-  const screenshot=async name=>{if(process.argv.includes('--screens'))await page.screenshot({path:path.join(__dirname,'review-'+name+'.png')})};
+  const screenshot=async name=>{if(process.argv.includes('--screens'))await page.screenshot({path:path.join(__dirname,'..','build','publication','screens',name+'.png')})};
   await page.setContent(html);
   await page.waitForSelector('dialog[open]');
   await screenshot('wizard');
   await click('wizard:2');await click('wizard:3');await click('finish');
   await page.waitForFunction(()=>!document.querySelector('#shell').inert);
-  await screenshot('home');
+  if(process.argv.includes('--screens')){
+   await page.waitForSelector('#toast',{state:'hidden',timeout:8000});
+   for(const lang of ['en','ru']){
+    await page.evaluate(code=>{config.language=code;render()},lang);
+    await screenshot('home-'+lang);
+    await click('go:area');await screenshot('area-'+lang);await click('go:home')
+   }
+   await page.evaluate(()=>{config.language='auto';render()});
+  }
   await click('go:filters');
   assert.equal(await page.locator('[data-act=dllManager]').count(),1);
   await click('go:settings');await field('level').selectOption('advanced');
@@ -98,6 +106,29 @@ async function run(){
   await click('close');
   await click('go:settings');
   await page.evaluate(()=>{hasPublisher=true;config.updates.repo='local/example';render()});
+  await page.evaluate(()=>{
+   baseline.updates.repo='local/example';
+   baseline.updates.auto=true;
+   service('check',{auto:true})
+  });
+  await page.waitForSelector('#updateNotice:not([hidden])');
+  assert.equal(await page.locator('#unsafe').count(),0);
+  await click('updateLater');
+  assert.equal(await page.locator('#updateNotice').isVisible(),false);
+  await page.evaluate(()=>{showUpdate(releaseInfo)});
+  assert.equal(await page.locator('#updateNotice').isVisible(),false);
+  await page.evaluate(()=>{laterVersion='';showUpdate(releaseInfo)});
+  await click('skipVersion');
+  await page.waitForFunction(()=>commands.some(c=>c.op==='skip-version'&&c.version==='1.0.1')&&!serviceBusy);
+  await page.evaluate(()=>{
+   showUpdate({...releaseInfo,skipped:true});
+   if(!byId('updateNotice').hidden)throw Error('Skipped release');
+   baseline.updates.notifications=false;showUpdate(releaseInfo);
+   if(!byId('updateNotice').hidden)throw Error('Muted notice');
+   baseline.updates.notifications=true;showUpdate(releaseInfo)
+  });
+  await click('updateNow');await page.waitForFunction(()=>!serviceBusy&&downloaded==='app');
+  assert.equal(await page.evaluate(()=>commands.some(c=>c.op==='apply')),false);
   await click('checkUpdates');await page.waitForSelector('[data-act="getPack:host"]');assert.equal(await page.locator('#unsafe').count(),0);await click('getPack:app');await click('applyPack:app');
   assert.equal(await page.evaluate(()=>commands.some(c=>c.op==='apply')),false);
   await click('confirmed');await page.waitForFunction(()=>commands.some(c=>c.op==='apply'&&c.confirm)&&!serviceBusy);
@@ -115,7 +146,10 @@ async function run(){
    fixture.logs=['<img id="unsafe" onerror="alert()">'];
   });
   await click('detect');await page.waitForSelector('#view-tablet .corner');
-  const corner=await page.locator('#view-tablet .corner').boundingBox();
+  await page.waitForFunction(()=>!busy&&statusData.devices.length===1);
+  const corner=await page.locator('#view-tablet .corner').evaluate(el=>{
+   const {x,y,width,height}=el.getBoundingClientRect();return {x,y,width,height}
+  });
   await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);
   await page.mouse.down();await page.mouse.move(corner.x-60,corner.y-25);await page.mouse.up();
   assert.ok(+await field('p.tablet.w').inputValue()<152);

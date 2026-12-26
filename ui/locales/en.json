@@ -274,5 +274,12 @@
   "dualAdvice": "Assigns multiple key actions.",
   "latestVersion": "Latest version",
   "checkedAt": "Last checked",
-  "pauseOutput": "Pause pen output and apply the change first."
+  "pauseOutput": "Pause pen output and apply the change first.",
+  "later": "Later",
+  "skipVersion": "Skip this version",
+  "notifications": "Update notifications",
+  "changelog": "Release notes",
+  "noHistory": "Check for updates to see release notes.",
+  "verifying": "Verifying signature and checksum",
+  "backup": "Backing up files and settings"
 }

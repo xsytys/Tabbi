@@ -274,5 +274,12 @@
   "dualAdvice": "分配多个按键操作。",
   "latestVersion": "最新版本",
   "checkedAt": "上次检查",
-  "pauseOutput": "请先暂停笔输入并应用更改。"
+  "pauseOutput": "请先暂停笔输入并应用更改。",
+  "later": "稍后",
+  "skipVersion": "跳过此版本",
+  "notifications": "更新通知",
+  "changelog": "更新日志",
+  "noHistory": "检查更新即可查看版本说明。",
+  "verifying": "正在验证签名和校验和",
+  "backup": "正在备份文件和设置"
 }

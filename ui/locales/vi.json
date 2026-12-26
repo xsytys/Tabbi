@@ -274,5 +274,12 @@
   "dualAdvice": "Gán nhiều thao tác phím.",
   "latestVersion": "Phiên bản mới nhất",
   "checkedAt": "Kiểm tra lần cuối",
-  "pauseOutput": "Tạm dừng đầu ra bút rồi áp dụng thay đổi."
+  "pauseOutput": "Tạm dừng đầu ra bút rồi áp dụng thay đổi.",
+  "later": "Để sau",
+  "skipVersion": "Bỏ qua phiên bản này",
+  "notifications": "Thông báo cập nhật",
+  "changelog": "Lịch sử thay đổi",
+  "noHistory": "Kiểm tra cập nhật để xem các thay đổi.",
+  "verifying": "Đang xác minh chữ ký và mã kiểm tra",
+  "backup": "Đang sao lưu tệp và cài đặt"
 }

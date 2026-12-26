@@ -274,5 +274,12 @@
   "dualAdvice": "Asigna varias acciones de teclado.",
   "latestVersion": "Última versión",
   "checkedAt": "Última comprobación",
-  "pauseOutput": "Pausa la salida del lápiz y aplica el cambio."
+  "pauseOutput": "Pausa la salida del lápiz y aplica el cambio.",
+  "later": "Más tarde",
+  "skipVersion": "Omitir esta versión",
+  "notifications": "Avisos de actualización",
+  "changelog": "Historial de cambios",
+  "noHistory": "Busca actualizaciones para ver los cambios.",
+  "verifying": "Verificando la firma y la suma de comprobación",
+  "backup": "Guardando una copia de los archivos y ajustes"
 }

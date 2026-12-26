@@ -233,6 +233,7 @@ pub struct Updates {
     pub repo: String,
     pub beta: bool,
     pub auto: bool,
+    pub notifications: bool,
     pub sync: bool,
 }
 impl Default for Updates {
@@ -241,6 +242,7 @@ impl Default for Updates {
             repo: "XSYTYS/Tabbi".into(),
             beta: false,
             auto: true,
+            notifications: true,
             sync: true,
         }
     }

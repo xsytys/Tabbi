@@ -274,5 +274,12 @@
   "dualAdvice": "Associe plusieurs actions clavier.",
   "latestVersion": "Dernière version",
   "checkedAt": "Dernière vérification",
-  "pauseOutput": "Suspendez la sortie du stylet puis appliquez la modification."
+  "pauseOutput": "Suspendez la sortie du stylet puis appliquez la modification.",
+  "later": "Plus tard",
+  "skipVersion": "Ignorer cette version",
+  "notifications": "Notifications de mise à jour",
+  "changelog": "Historique des versions",
+  "noHistory": "Recherchez des mises à jour pour voir les nouveautés.",
+  "verifying": "Vérification de la signature et de la somme de contrôle",
+  "backup": "Sauvegarde des fichiers et des réglages"
 }

@@ -274,5 +274,12 @@
   "dualAdvice": "複数のキー操作を割り当てます。",
   "latestVersion": "最新バージョン",
   "checkedAt": "前回の確認",
-  "pauseOutput": "ペン出力を一時停止し、変更を適用してください。"
+  "pauseOutput": "ペン出力を一時停止し、変更を適用してください。",
+  "later": "後で",
+  "skipVersion": "このバージョンをスキップ",
+  "notifications": "更新通知",
+  "changelog": "変更履歴",
+  "noHistory": "更新を確認すると変更内容が表示されます。",
+  "verifying": "署名とチェックサムを確認中",
+  "backup": "ファイルと設定をバックアップ中"
 }

@@ -1,6 +1,16 @@
 'use strict';
 let sessionDiagnostics=false,serviceBusy='',serviceError='',releaseInfo,downloaded='',packageData,managedTypes=[],inspected='',imports=[],otdProfiles=[],stressNow,stressBefore,automatic=[],sourceFile='',serviceNotice='';
 let packs={filters:[]},hasPublisher=false,hasRollback=false;
+let backgroundTask=false,laterVersion='',taskPhase='',releaseHistory=[];
+function hideUpdate(){byId('updateNotice').hidden=true}
+function showUpdate(r){
+ const notice=byId('updateNotice');
+ hideUpdate();
+ if(!r.available.includes('app')||r.skipped||laterVersion===r.channel+r.version||baseline.updates.notifications===false)return;
+ notice.innerHTML='<strong>Tabbi '+esc(r.version)+' · '+esc(r.channel)+'</strong><p>'+esc(r.notes)+'</p><div class="buttons">'+
+  button('updateNow','update','primary','download')+button('updateLater','later','','')+button('skipVersion','skipVersion','','')+'</div>';
+ notice.hidden=false;
+}
 let dllSearch='',editPending=-1;
 const typeCache=new Map();
 const inUse=id=>[...config.profiles,...(baseline.profiles||[])].some(p=>p.extensions?.some(e=>e.id===id));
@@ -9,13 +19,16 @@ function service(op,options={}){
  if(['apply','rollback'].includes(op)&&dirty)return notify(t('saveFirst'));
  if(['revoke','uninstall','apply','rollback'].includes(op)&&statusData.config.enabled)return notify(t('pauseOutput'));
  if(op==='apply'||op==='rollback'){busy=true;byId('shell').inert=true;document.querySelector('aside').inert=true}
+ backgroundTask=!!options.auto;taskPhase='';
+ if(['fetch','apply'].includes(op))options.version=releaseInfo?.version;
  serviceBusy=op;serviceError='';serviceNotice='';
  command('service',{op,...options});
  progress(0,0);
 }
-function progress(done,total){
+function progress(done,total,phase){
+ if(phase)taskPhase=phase;
  const el=byId('taskProgress');
- if(el)el.innerHTML=serviceBusy?'<progress '+(total?'max="'+Number(total)+'" value="'+Number(done)+'"':'')+'></progress> '+(done?number(done/1048576)+' MiB':t('wait')):'';
+ if(el)el.innerHTML=serviceBusy?'<progress '+(total?'max="'+Number(total)+'" value="'+Number(done)+'"':'')+'></progress> '+(done?number(done/1048576)+(total?' / '+number(total/1048576):'')+' MiB':esc(t(taskPhase||'wait'))):'';
 }
 function taskStatus(){
  return '<div role="status" id="taskProgress"></div>'+(serviceError?'<small class="danger">'+esc(serviceError)+'</small>':'')+(serviceNotice?'<small>'+esc(serviceNotice)+'</small>':'');
@@ -33,6 +46,7 @@ function startExtras(data,first){
    for(const [key,value] of Object.entries(dict))if(Object.hasOwn(languages[code],key))languages[code][key]=value;
   }
  }
+ if(data.releaseHistory)releaseHistory=data.releaseHistory;
  if(!first)return;
  const u=data.config.updates;
  if(u?.auto&&u.repo&&hasPublisher)automatic.push('check');
@@ -48,11 +62,16 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden)automaticC
 function handleService(op,ok,data,error){
  serviceBusy='';progress(0,0);
  if(op==='apply'||op==='rollback'){busy=false;byId('shell').inert=false;document.querySelector('aside').inert=false}
- if(!ok){editPending=-1;serviceError=String(error).slice(0,520);notify(t('error')+' · '+serviceError)}
+ if(!ok){editPending=-1;serviceError=String(error).slice(0,520);if(!backgroundTask)notify(t('error')+' · '+serviceError)}
  else if(!data.skip){
   switch(op){
    case 'stress':stressBefore=stressNow||stressBefore;stressNow=data;break;
-   case 'check':releaseInfo=data;downloaded='';if(data.available.length)notify(t('updates')+' · '+data.version,true);break;
+   case 'check':
+    releaseInfo=data;downloaded='';releaseHistory=data.history||releaseHistory;
+    if(backgroundTask&&data.repo===baseline.updates.repo&&data.channel===(baseline.updates.beta?'beta':'stable'))showUpdate(data);
+    else hideUpdate();
+    break;
+   case 'skip-version':hideUpdate();break;
    case 'fetch':downloaded=data.downloaded;break;
    case 'apply':case 'rollback':downloaded='';releaseInfo=null;serviceNotice=t('restart');notify(serviceNotice,true);break;
    case 'inspect':{
@@ -81,7 +100,8 @@ function updateCard(){
   (downloaded===k?button('applyPack:'+k,'install','primary','',off):button('getPack:'+k,'download','','',off))+'</div>').join('');
  return card(heading(t('updates'),button('checkUpdates','check','primary','rescan',off||!hasPublisher||!u.repo))+
   '<div class="split"><span>Tabbi '+esc(statusData.version)+' · x64</span>'+select('channel','updates.beta',String(!!u.beta),[['false','Stable'],['true','Beta']])+'</div>'+
-  toggle('automatic','updates.auto',!!u.auto)+
+  toggle('automatic','updates.auto',!!u.auto)+toggle('notifications','updates.notifications',u.notifications!==false)+
+  '<details><summary>'+t('changelog')+'</summary><div class="stack">'+(releaseHistory.filter(x=>x?.repo===u.repo).slice(0,8).map(x=>'<strong>Tabbi '+esc(x.version)+'</strong><small class="notes">'+esc(x.notes)+'</small>').join('')||t('noHistory'))+'</div></details>'+
   '<details '+(!u.repo?'open':'')+'><summary>GitHub Releases</summary>'+textBox('GitHub','updates.repo',u.repo||'','owner/repository')+
   '<small>'+esc(hasPublisher?'✓ publisher.cer':t('noPublisher'))+'</small></details>'+
   (dirty?'<small>'+t('saveFirst')+'</small>':'')+taskStatus()+
@@ -254,6 +274,13 @@ function workAction(cmd,arg,i){
  const target=byId('dllPath');if(target)sourceFile=target.value.trim();
  switch(cmd){
   case 'confirmed':{const act=modal.onConfirm;modal.onConfirm=null;modal.close();act?.();return}
+  case 'updateLater':laterVersion=releaseInfo.channel+releaseInfo.version;return hideUpdate();
+  case 'skipVersion':return service('skip-version',{version:releaseInfo.version,confirm:true});
+  case 'updateNow':
+   if(dirty)return notify(t('saveFirst'));
+   if(serviceBusy)return notify(t('wait'));
+   hideUpdate();navigate('settings');service('fetch',{component:'app'});
+   byId('taskProgress')?.scrollIntoView({block:'center'});return;
   case 'checkUpdates':return service('check');
   case 'getPack':return service('fetch',{component:arg});
   case 'applyPack':case 'rollBack':return ask(()=>service(cmd==='rollBack'?'rollback':'apply',{confirm:true,component:arg}),cmd==='rollBack'?'rollback':'install');

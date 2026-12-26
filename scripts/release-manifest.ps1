@@ -21,7 +21,8 @@ foreach($key in $Assets.Keys){
  if($f.Name -cnotmatch '^[a-zA-Z0-9][a-zA-Z0-9._-]{1,120}$'){throw 'Asset name'}
  $files[$key]=@{name=$f.Name;sha256=(Get-FileHash -LiteralPath $f.FullName).Hash;revision=$Revision;size=$f.Length}
 }
-$body=@{format='Tabbi.release.1';protocol=1;target='win-x64';channel=$Channel.ToLowerInvariant();version=$Version;files=$files;notes=$Notes}
+$flavor=if([IO.Path]::GetFileName($Output) -ceq 'release-net10.p7m'){'-net10'}else{''}
+$body=@{flavor=$flavor;format='Tabbi.release.1';protocol=1;target='win-x64';channel=$Channel.ToLowerInvariant();version=$Version;files=$files;notes=$Notes}
 $json=[IO.Path]::ChangeExtension($Output,'json')
 if((Test-Path -LiteralPath $json) -or (Test-Path -LiteralPath $Output)){throw 'Output exists'}
 $body | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $json -Encoding utf8NoBOM

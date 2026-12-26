@@ -39,6 +39,10 @@ internal static class Util
     internal static void Reply(object obj) { Console.WriteLine(JsonSerializer.Serialize(obj)); Console.Out.Flush(); }
     internal static async Task<byte[]> Download(string url, int max, string? expected = null)
     {
+        var retry = PathIn("github-retry");
+        if (File.Exists(retry) && long.TryParse(File.ReadAllText(retry), out long until)
+            && DateTimeOffset.UtcNow.ToUnixTimeSeconds() < until)
+            throw new IOException("GitHub rate limit. Retry after " + DateTimeOffset.FromUnixTimeSeconds(until));
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Tabbi/1.0");
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));
@@ -50,7 +54,15 @@ internal static class Util
             using var res = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cts.Token);
             if ((int)res.StatusCode is >= 300 and < 400 && res.Headers.Location is { } next) { uri = new Uri(uri, next); continue; }
             if ((int)res.StatusCode is 429 or 403)
-                throw new IOException($"GitHub HTTP {(int)res.StatusCode} · Retry-After {res.Headers.RetryAfter?.ToString() ?? "—"}");
+            {
+                var now = DateTimeOffset.UtcNow;
+                var after = res.Headers.RetryAfter;
+                long retryAt = (after?.Date ?? now.Add(after?.Delta ?? TimeSpan.FromMinutes(1))).ToUnixTimeSeconds();
+                if (res.Headers.TryGetValues("X-RateLimit-Reset", out var resets) && long.TryParse(resets.FirstOrDefault(), out long reset))
+                    retryAt = Math.Max(retryAt, reset);
+                Write(retry, Math.Clamp(retryAt, now.ToUnixTimeSeconds() + 1, now.ToUnixTimeSeconds() + 86400));
+                throw new IOException($"GitHub HTTP {(int)res.StatusCode} · Retry-After {after?.ToString() ?? "—"}");
+            }
             res.EnsureSuccessStatusCode();
             var size = res.Content.Headers.ContentLength ?? 0;
             Require(size <= max, "Download limit");
@@ -90,7 +102,7 @@ internal static class Program
             object result = op switch
             {
                 "sync" or "packages" or "install" or "import" or "scan" or "inspect" or "trust" or "revoke" or "uninstall" or "otd-settings" => await Packages.Handle(q),
-                "check" or "fetch" or "apply" or "rollback" or "recover" => await Updates.Handle(q),
+                "skip-version" or "check" or "fetch" or "apply" or "rollback" or "recover" => await Updates.Handle(q),
                 _ => throw new InvalidOperationException("Unknown operation")
             };
             Reply(new { result }); return 0;

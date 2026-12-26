@@ -47,7 +47,6 @@ $result=& "$work/app/tabbi-cli.exe" catalog-install $files.catalog
 if($LASTEXITCODE -or $result -ne "$Revision"){throw 'Catalog validation'}
 $notes=((Get-Content CHANGELOG.md -Raw) -split '(?m)^# ',3)[1].Trim() -replace '\A[^\r\n]+', $Version
 & "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Output "$out/release.p7m"
-& "$PSScriptRoot/sign-catalog.ps1" -Certificate $Certificate -Json $files.app -Destination "$out/$([IO.Path]::GetFileName($files.app)).p7s" -Detached
 $netZip="$prefix-Portable-Net10-x64.zip"
 if(Test-Path $netZip){
  $files.app=$netZip
@@ -57,10 +56,24 @@ if(Test-Path $netZip){
  Copy-Item "$work/net/licenses/Tabbi-host.txt" "$work/host/licenses" -Force
  [IO.Compression.ZipFile]::CreateFromDirectory("$work/host",$files.host)
  & "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Output "$out/release-net10.p7m"
- & "$PSScriptRoot/sign-catalog.ps1" -Certificate $Certificate -Json $netZip -Destination "$netZip.p7s" -Detached
 }
 [IO.File]::WriteAllBytes("$out/publisher.cer",$Certificate.RawData)
-Get-ChildItem $out -File | Where-Object Name -ne 'SHA256SUMS.txt' | Sort-Object Name | ForEach-Object {
+Copy-Item "$out/release.json" "$out/update-manifest.json"
+Copy-Item "$out/release.p7m" "$out/update-manifest.p7m"
+Copy-Item "$out/release-net10.json" "$out/update-manifest-net10.json"
+Copy-Item "$work/app/Tabbi-source.zip" "$prefix-Source.zip"
+Copy-Item CHANGELOG.md $out
+& "$PSScriptRoot/sbom.ps1" -Version $Version -Destination "$out/Tabbi.cdx.json"
+function Add-TabbiSignature([string]$path){
+ & "$PSScriptRoot/sign-catalog.ps1" -Certificate $Certificate -Json $path -Destination "$path.p7s" -Detached
+}
+foreach($entry in @(Get-ChildItem $out -File | Where-Object Extension -notin '.cer','.p7s')){
+ Add-TabbiSignature $entry.FullName
+}
+Get-ChildItem $out -File | Sort-Object Name | ForEach-Object {
  (Get-FileHash -LiteralPath $_.FullName).Hash+'  '+$_.Name
-} | Set-Content "$out/SHA256SUMS.txt" -Encoding ascii
+} | Set-Content "$out/SHA256SUMS" -Encoding ascii
+Copy-Item "$out/SHA256SUMS" "$out/SHA256SUMS.txt"
+Add-TabbiSignature "$out/SHA256SUMS"
+Add-TabbiSignature "$out/SHA256SUMS.txt"
 Write-Output "Validated $($models.Count) read-only models and signed $channel $Version"

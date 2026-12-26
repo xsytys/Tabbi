@@ -133,3 +133,8 @@ table{width:100%;font-variant-numeric:tabular-nums;text-align:right}
 td:first-child,th:first-child{text-align:left}
 #dllList input,#dllList select,#dllConfig{width:100%;min-width:0}
 #dllList .split,.inset .split{flex-wrap:wrap}
+
+#updateNotice{position:fixed;right:20px;bottom:22px;z-index:12;width:min(410px,calc(100vw - 40px));padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--paper);color:var(--ink);box-shadow:0 12px 42px #12123325}
+#updateNotice strong{color:var(--accent)}
+#updateNotice p{white-space:pre-line;overflow-wrap:anywhere;max-height:7em;overflow:auto;color:var(--sub);margin:8px 0 14px}
+#updateNotice .buttons{display:flex;flex-wrap:wrap;gap:6px}

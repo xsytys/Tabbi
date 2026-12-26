@@ -107,7 +107,7 @@ function layoutFingerprint(s){
  return JSON.stringify([s.running,s.safe,s.locked,s.shortcut_error,s.startup,s.hid_count,s.monitors,s.devices.map(d=>[d.name,d.active,d.error,d.profile])]);
 }
 function receive({ok,cmd,data,error,op}){
- if(cmd==='progress')return progress(data.progress,data.total);
+ if(cmd==='progress')return progress(data.progress,data.total,data.phase);
  if(cmd==='service')return handleService(op,ok,data,error);
  if(cmd==='status')statusPending=0;
  if(['save','import','profile','restore','previous','safe-mode'].includes(cmd)){
@@ -784,7 +784,7 @@ document.addEventListener('change',e=>{
  }
  if(path==='level'){sessionDiagnostics=false;return edit(()=>{config.diagnostic=value==='diagnostic';config.advanced=value!=='basic'})}
  if(path==='updates.beta')value=value==='true';
- if(path.startsWith('updates.')){releaseInfo=null;downloaded=''}
+ if(path.startsWith('updates.')){releaseInfo=null;downloaded='';hideUpdate()}
  if(path==='startup')return command('startup',{enabled:value});
  if(path==='selected'){stopProbe();analysis=null;selected=Number(value);render();return}
  if(path==='p.name'){

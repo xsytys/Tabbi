@@ -251,6 +251,13 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                             tabbi::bridge::root()
                                 .is_ok_and(|p| p.join(".tabbi-update/previous").is_file())
                         );
+                        let history = tabbi::data_dir().join("updates/history.json");
+                        if history.metadata().is_ok_and(|m| m.len() <= 1024 * 1024)
+                            && let Ok(raw) = std::fs::read(history)
+                            && let Ok(items) = serde_json::from_slice::<Vec<Value>>(&raw)
+                        {
+                            data["releaseHistory"] = json!(items);
+                        }
                         data["packs"] = json!({"filters":tabbi::maintenance::overlay("filters"),"locales":tabbi::maintenance::overlay("locales")});
                     }
                 } else {
@@ -318,7 +325,14 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                     }
                     if let Ok(req) = serde_json::from_str::<Value>(&msg) {
                         let cmd = req["cmd"].as_str().unwrap_or("");
-                        if smoke && cmd == "smoke-ok" {
+                        if cmd == "update-ready" {
+                            if let Some(dir) = update_directory() {
+                                let _ = std::fs::write(
+                                    dir.join("ready"),
+                                    std::process::id().to_string(),
+                                );
+                            }
+                        } else if smoke && cmd == "smoke-ok" {
                             let second = RECYCLED.swap(true, Ordering::AcqRel);
                             if second {
                                 SMOKE_OK.store(true, Ordering::Release);
@@ -379,6 +393,8 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
         )?;
         let html = if smoke {
             HTML.replace("</body>",r#"<script>chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.models>=361 && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'smoke-ok'}))})</script></body>"#)
+        } else if update_directory().is_some() {
+            HTML.replace("</body>",r#"<script>chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.config && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'update-ready'}))},{once:false})</script></body>"#)
         } else {
             HTML.to_owned()
         };
@@ -629,6 +645,19 @@ unsafe extern "system" fn wnd(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESUL
         0
     }
 }
+fn update_directory() -> Option<std::path::PathBuf> {
+    let mut args = std::env::args().skip(1);
+    if args.next()?.as_str() != "--updated" {
+        return None;
+    }
+    let id = args.next()?;
+    let dir = tabbi::bridge::root().ok()?.join(".tabbi-update");
+    (id.len() == 32
+        && id.bytes().all(|b| b.is_ascii_hexdigit())
+        && std::fs::read_to_string(dir.join("pending")).ok()? == id)
+        .then(|| dir.join(id))
+}
+
 fn run(smoke: bool) -> Res<()> {
     let tray_only = std::env::args().any(|a| a == "--tray");
     let exit = std::env::args().any(|a| a == "--exit");
@@ -650,7 +679,9 @@ fn run(smoke: bool) -> Res<()> {
         if exit {
             return Ok(());
         }
-        if !smoke && tabbi::bridge::root().is_ok_and(|p| p.join(".tabbi-update/pending").is_file())
+        if !smoke
+            && update_directory().is_none()
+            && tabbi::bridge::root().is_ok_and(|p| p.join(".tabbi-update/pending").is_file())
         {
             tabbi::maintenance::manage(json!({"op":"recover"}), |_| {})?;
             return Ok(());
@@ -764,7 +795,7 @@ fn run(smoke: bool) -> Res<()> {
 fn main() {
     let smoke = std::env::args().any(|a| a == "--self-test");
     if let Err(e) = run(smoke) {
-        if smoke {
+        if smoke || update_directory().is_some() {
             eprintln!("{e}");
         } else {
             // SAFETY: the terminated error string remains valid for the modal call.
