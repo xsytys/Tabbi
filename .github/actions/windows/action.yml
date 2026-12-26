@@ -13,8 +13,20 @@ runs:
           7z x .tools/mingw.7z -o.tools -y | Out-Null
           "$PWD\.tools\mingw64\bin" | Out-File $env:GITHUB_PATH -Append
         }
-        Invoke-WebRequest 'https://downloads.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip' -OutFile .tools/nsis.zip
-        if ((Get-FileHash .tools/nsis.zip).Hash -ne 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8') { throw 'NSIS checksum' }
+        # A redirect through the download portal can return HTML with HTTP 200.
+        $verified=$false
+        foreach($mirror in 'pilotfiber.dl','phoenixnap.dl','netix.dl','deac-riga.dl','downloads'){
+          try {
+            $url="https://$mirror.sourceforge.net/project/nsis/NSIS%203/3.13/nsis-3.13.zip"
+            Invoke-WebRequest $url -UserAgent 'curl/8.14.1' -TimeoutSec 30 -OutFile .tools/nsis.zip
+            if((Get-FileHash .tools/nsis.zip).Hash -eq 'BA63DFFC4410EE89193E1CB5A41989991BD77C61068DA17E3156D136B7B0B3D8'){
+              $verified=$true
+              break
+            }
+            Write-Warning "NSIS checksum mismatch from $mirror ($((Get-Item .tools/nsis.zip).Length) bytes)"
+          } catch { Write-Warning "NSIS mirror $mirror failed. $($_.Exception.Message)" }
+        }
+        if(!$verified){throw 'No NSIS mirror returned the pinned Windows archive'}
         Expand-Archive .tools/nsis.zip .tools
         if(!(dotnet --list-sdks | Where-Object {$_ -match '^10[.]0[.]405 '})){
           Invoke-WebRequest 'https://builds.dotnet.microsoft.com/dotnet/Sdk/10.0.405/dotnet-sdk-10.0.405-win-x64.zip' -OutFile .tools/net10.zip
