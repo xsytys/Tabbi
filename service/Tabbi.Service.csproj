@@ -3,7 +3,7 @@
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0</TargetFramework>
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>
-    <Version>1.0.0</Version>
+    <Version>1.0.1-beta.1</Version>
     <SelfContained>true</SelfContained>
     <DefineConstants Condition="'$(SelfContained)' == 'false'">$(DefineConstants);TABBI_NET10</DefineConstants>
     <PublishSingleFile>true</PublishSingleFile>

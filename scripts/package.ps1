@@ -60,15 +60,15 @@ Get-ChildItem "$payload\licenses" -File | ForEach-Object {'Delete "$INSTDIR\lice
 & $nsis /INPUTCHARSET UTF8 /V2 "/DPAYLOAD=$payload" "/DCLEANUP=$cleanup" scripts/Tabbi.nsi
 if($LASTEXITCODE){throw 'makensis'}
 New-Item "$payload\portable.flag" -ItemType File | Out-Null
-$zip=Join-Path $PWD dist/Tabbi-1.0.0-Portable-x64.zip
+$zip=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Portable-x64.zip
 Compress-Archive -Path "$payload\*" -DestinationPath $zip -Force
-$setup=Join-Path $PWD dist/Tabbi-1.0.0-Setup-x64.exe
+$setup=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Setup-x64.exe
 Set-TabbiSignature $setup
 if($SigningThumbprint){
  & "$PSScriptRoot/sign-catalog.ps1" -Json $zip -Destination "$zip.p7s" -Certificate $cert -Detached
 }
 $slim=Join-Path $dir net10
-$netZip=Join-Path $PWD dist/Tabbi-1.0.0-Portable-Net10-x64.zip
+$netZip=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip
 $netExe='build/net10/Tabbi.Service.exe'
 $netPin=(Get-FileHash $netExe).Hash
 foreach($name in 'tabbi-cli.exe','Tabbi.exe'){

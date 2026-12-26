@@ -8,7 +8,7 @@ namespace Tabbi;
 
 internal static class Util
 {
-    internal const string VersionName = "1.0.0";
+    internal const string VersionName = "1.0.1-beta.1";
     internal static readonly Version Api = new("0.6.8.1");
     internal static string Data = "";
     internal static string Root = "";
