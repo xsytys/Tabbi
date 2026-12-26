@@ -16,6 +16,7 @@ try{
  [IO.File]::WriteAllBytes("$PWD/build/publisher.cer",$cert.RawData)
  & "$PSScriptRoot/host.ps1"
  & "$PSScriptRoot/package.ps1" -UpdateCertificate $cert
+ if(Test-Path "$PWD/build/publish"){throw 'Use a fresh release output directory'}
  $out=[IO.Directory]::CreateDirectory("$PWD/build/publish").FullName
  Copy-Item "dist/Tabbi-$v-Portable-x64.zip","dist/Tabbi-$v-Portable-Net10-x64.zip","dist/Tabbi-$v-Setup-x64.exe" $out
  & "$PSScriptRoot/release-assets.ps1" -Certificate $cert -Version $v -Revision $Revision -Portable "$out/Tabbi-$v-Portable-x64.zip" -Destination $out

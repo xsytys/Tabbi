@@ -15,8 +15,15 @@ if($SigningThumbprint){
  if(!$cert.HasPrivateKey){throw 'Missing signing key'}
 }
 if(-not $SkipBuild){
- cargo build --release --workspace --locked
- if($LASTEXITCODE){throw 'cargo build failed'}
+ $savedFlags=$env:CARGO_ENCODED_RUSTFLAGS
+ $cargoHome=if($env:CARGO_HOME){$env:CARGO_HOME}else{Join-Path $HOME '.cargo'}
+ $flags=if($savedFlags){$savedFlags -split [char]31}elseif($env:RUSTFLAGS){$env:RUSTFLAGS -split '\s+'}
+ try{
+  # Keep panic locations useful without embedding a developer's home or checkout.
+  $env:CARGO_ENCODED_RUSTFLAGS=(@($flags | Where-Object {$_})+@("--remap-path-prefix=$PWD=tabbi","--remap-path-prefix=$cargoHome=cargo")) -join [char]31
+  cargo build --release --workspace --locked
+  if($LASTEXITCODE){throw 'cargo build failed'}
+ }finally{$env:CARGO_ENCODED_RUSTFLAGS=$savedFlags}
 }
 $nsis=if(Test-Path .tools/nsis-3.13/Bin/makensis.exe){(Resolve-Path .tools/nsis-3.13/Bin/makensis.exe).Path}else{(Get-Command makensis.exe).Source}
 $dir=Join-Path $PWD ("build\"+[Guid]::NewGuid().ToString("N"))

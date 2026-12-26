@@ -32,6 +32,15 @@ foreach($flavor in '','-net10'){
  $root="$work/app$flavor"
  $cache="$root/data/updates"
  [IO.Compression.ZipFile]::ExtractToDirectory("$out/$($manifest.files.app.name)",$root)
+ foreach($exe in 'Tabbi.exe','tabbi-cli.exe','Tabbi.Service.exe'){
+  $bytes=[IO.File]::ReadAllBytes("$root/$exe")
+  foreach($encoding in [Text.Encoding]::ASCII,[Text.Encoding]::Unicode){
+   $text=$encoding.GetString($bytes)
+   foreach($path in $HOME,$PWD.Path,$env:CARGO_HOME){
+    if($path -and ($text.Contains($path) -or $text.Contains($path.Replace('\','/')))){throw "Local build path in $exe"}
+   }
+  }
+ }
  if(!(Test-Path "$root/portable.flag")){throw 'Wrong layout'}
  [void][IO.Directory]::CreateDirectory($cache)
  # An invalid user-provided certificate must not override the built-in pin.
