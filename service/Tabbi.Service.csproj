@@ -19,7 +19,7 @@
   <ItemGroup>
     <Reference Include="../build/parity/OpenTabletDriver.dll;../build/parity/OpenTabletDriver.Native.dll;../build/parity/OpenTabletDriver.Configurations.dll;../build/parity/OpenTabletDriver.Desktop.dll" />
     <PackageReference Include="HidSharpCore" Version="1.3.0" />
-    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.1" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="StreamJsonRpc" Version="2.26.150" />
     <PackageReference Include="Octokit" Version="14.0.0" />
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
