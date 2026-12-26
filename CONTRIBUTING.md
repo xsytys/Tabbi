@@ -25,4 +25,4 @@ For differential tests clone the pinned upstream tree as described in docs/AUDIT
 
 Submit model changes with anonymized fixtures, parser tests, relevant measurements, license notices and updated parity status. Do not include user settings, serials or raw handwriting.
 
-Run `cargo audit` and `cargo deny check` before a release. Use `./scripts/test-maintenance.ps1` with the local unpinned test build only. This exercises the real GUI and recovery in a separate Portable folder with pen output disabled. See the [community guidelines](CODE_OF_CONDUCT.md) and [support guide](SUPPORT.md).
+Run `cargo audit` and `cargo deny check` before a release. Use `./scripts/test-maintenance.ps1` with the local unpinned test build only. This exercises the real GUI and recovery in a separate Portable folder with pen output disabled. To exercise the legacy restart path, pass `-LegacyPortable dist/Tabbi-1.0.0-Portable-x64.zip` to that script when the original local preview archive is available. The test verifies its pinned hash before extraction. See the [community guidelines](CODE_OF_CONDUCT.md) and [support guide](SUPPORT.md).

@@ -117,7 +117,7 @@ internal static class Updates
         var op = q.String("op"); var channel = q.String("channel"); var repo = q.String("repo"); var key = q.String("component");
         Require(op is "check" or "fetch" or "recover" || q["confirm"]?.GetValue<bool>() == true, "Confirmation required");
         if (op == "recover") { Require(File.Exists(Journal), "No recovery pending"); Launch(true); return new { restarting = true }; }
-        if (op == "rollback") { Prepare(null); Launch(false); return new { restarting = true }; }
+        if (op == "rollback") { Prepare(null); Launch(false, rollback: true); return new { restarting = true }; }
         Require(channel is "stable" or "beta", "Channel");
         var installed = q.String("installed") is { Length: > 0 } v ? v : VersionName;
         byte[] pin = Publisher();
@@ -319,7 +319,7 @@ internal static class Updates
     [DllImport("kernel32.dll", SetLastError = true)]
     static extern bool SetHandleInformation(nint handle, uint mask, uint flags);
 
-    static void Launch(bool recover)
+    static void Launch(bool recover, bool rollback = false)
     {
         string id = Pending();
         var dir = Path.Combine(Transaction, id);
@@ -337,7 +337,7 @@ internal static class Updates
         using var locked = File.OpenRead(helper);
         Require(Convert.ToHexString(SHA256.HashData(locked)) == running, "Update helper");
         var psi = new ProcessStartInfo(helper) { UseShellExecute = false, CreateNoWindow = true, RedirectStandardInput = true, RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (string arg in new[] { Root, Data, "--commit", id, Environment.ProcessId.ToString(), recover ? "recover" : "apply" }) psi.ArgumentList.Add(arg);
+        foreach (string arg in new[] { Root, Data, "--commit", id, Environment.ProcessId.ToString(), recover ? "recover" : rollback ? "rollback" : "apply" }) psi.ArgumentList.Add(arg);
         // The helper outlives the RPC parent. An inherited pipe would hold the reader
         // open until the *new* GUI exits and prevent the old one from closing.
         foreach (var idStd in new[] { -10, -11, -12 })
@@ -395,19 +395,42 @@ internal static class Updates
         foreach (var arg in args) info.ArgumentList.Add(arg);
         return Process.Start(info)!;
     }
-    static void HealthyRestart(string dir, string id)
+    static bool LegacyReady(Process child)
+    {
+        child.Refresh();
+        if (child.MainWindowHandle == 0 || !child.Responding) return false;
+        // The 1.0.0 status command queries the existing, per-directory IPC endpoint.
+        var info = new ProcessStartInfo(Path.Combine(Root, "tabbi-cli.exe"), "status")
+        {
+            WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true
+        };
+        using var probe = Process.Start(info)!;
+        var output = probe.StandardOutput.ReadToEndAsync();
+        if (!probe.WaitForExit(2000))
+        {
+            if (!probe.HasExited) probe.Kill();
+            return false;
+        }
+        if (probe.ExitCode != 0 || !output.Wait(500)) return false;
+        using var status = JsonDocument.Parse(output.Result);
+        return status.RootElement.TryGetProperty("running", out var running) && running.ValueKind == JsonValueKind.True
+            && status.RootElement.TryGetProperty("config", out var config) && config.ValueKind == JsonValueKind.Object;
+    }
+    static void HealthyRestart(string dir, string id, bool legacy)
     {
         var ready = Path.Combine(dir, "ready");
         File.Delete(ready);
-        using var child = StartGui("--updated", id);
-        for (var i = 0; i < 300 && !child.WaitForExit(100); i++)
+        using var child = legacy ? StartGui() : StartGui("--updated", id);
+        var timer = Stopwatch.StartNew();
+        while (timer.Elapsed < TimeSpan.FromSeconds(30) && !child.WaitForExit(legacy ? 300 : 100))
         {
-            if (!File.Exists(ready)) continue;
             try
             {
-                if (File.ReadAllText(ready) == child.Id.ToString() && !child.WaitForExit(750)) return;
+                bool started = legacy ? LegacyReady(child) :
+                    File.Exists(ready) && File.ReadAllText(ready) == child.Id.ToString();
+                if (started && !child.WaitForExit(750)) return;
             }
-            catch (IOException) { }
+            catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
         }
         // Only stop the instance we just started. Its IPC namespace is per data directory.
         if (!child.HasExited)
@@ -446,7 +469,14 @@ internal static class Updates
             {
                 ReplaceFiles(Path.Combine(dir, "new"), progress.Files);
                 progress.Starting();
-                HealthyRestart(dir, id);
+                // Only a confirmed rollback to the verified pre-handshake backup can
+                // use this path. 1.0.0 treats any pending journal as a crash at startup.
+                bool legacy = args[6] == "rollback" &&
+                    FileVersionInfo.GetVersionInfo(Path.Combine(Root, "Tabbi.Service.exe")).ProductVersion?.Split('+')[0] == "1.0.0";
+                var launching = Path.Combine(dir, "launching");
+                if (legacy) File.Move(Journal, launching);
+                try { HealthyRestart(dir, id, legacy); }
+                finally { if (legacy) File.Move(launching, Journal); }
             }
             catch (Exception e)
             {

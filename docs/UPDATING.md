@@ -6,6 +6,10 @@ Open **Settings → Updates**. A release build checks the selected channel at st
 
 For a full upgrade choose **Tabbi**. Save edits and pause output before confirming installation. The regular and Net10 editions have separate signed manifests. Setup and the standard Portable edition use the same application files. The updater leaves the Portable marker, shortcuts, profiles and startup choice in place. It runs with your account’s permissions.
 
+## Moving from the local 1.0.0 preview
+
+Keep a separate copy of the old application and its settings before upgrading. In the published 1.0.1-beta.1 build, manual rollback to 1.0.0 may leave the beta installed. The old interface predates the startup acknowledgement. This only affects a return to the local preview. If you need that preview, exit the beta from the tray and use your trusted backup.
+
 ## When something goes wrong
 
 - If the connection drops, run Check again when online. GitHub may ask clients to wait. If a channel has never been published its check can return HTTP 404.
