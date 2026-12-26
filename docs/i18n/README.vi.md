@@ -4,7 +4,7 @@
 
 Tabbi là trình điều khiển bảng vẽ mã nguồn mở, được viết bằng Rust. Nếu bạn chỉ dùng một vùng nhỏ khi chơi osu! nhưng cần cả mặt bảng để vẽ, hãy lưu hai cấu hình riêng. Bạn có thể chuyển đổi ngay từ khay hệ thống Windows.
 
-**[Tải Tabbi cho Windows](https://github.com/xsytys/Tabbi/releases/latest)** · [Các mẫu bảng vẽ](../../COMPATIBILITY.md) · [Kết quả thử tiện ích OTD](../../PLUGIN_COMPATIBILITY.md)
+**[Tải Tabbi cho Windows](https://github.com/xsytys/Tabbi/releases)** · [Các mẫu bảng vẽ](../../COMPATIBILITY.md) · [Kết quả thử tiện ích OTD](../../PLUGIN_COMPATIBILITY.md)
 
 ## Điều chỉnh theo nhu cầu
 

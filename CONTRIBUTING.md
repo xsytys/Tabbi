@@ -24,3 +24,5 @@ The GUI binary needs the matching Microsoft WebView2Loader.dll beside it. Packag
 For differential tests clone the pinned upstream tree as described in docs/AUDIT.md. Then run `cargo test -p tabbi-protocols --test differential -- --ignored --nocapture`. In an interactive Windows session, `cargo test -p tabbi --lib ink_open -- --ignored` creates and releases a synthetic pen without injecting input. The browser suite uses `node ui/test.cjs --browser` with playwright resolvable in NODE_PATH and Edge installed.
 
 Submit model changes with anonymized fixtures, parser tests, relevant measurements, license notices and updated parity status. Do not include user settings, serials or raw handwriting.
+
+Run `cargo audit` and `cargo deny check` before a release. Use `./scripts/test-maintenance.ps1` with the local unpinned test build only. This exercises the real GUI and recovery in a separate Portable folder with pen output disabled. See the [community guidelines](CODE_OF_CONDUCT.md) and [support guide](SUPPORT.md).

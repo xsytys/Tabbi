@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="460" viewBox="0 0 1280 460" role="img" aria-label="Tabbi, a pen tablet driver for Windows"><defs><linearGradient id="lilac" x2="1" y2=".6"><stop stop-color="#f8f9ff"/><stop offset="1" stop-color="#d8d1ff"/></linearGradient></defs><rect width="1280" height="460" rx="32" fill="url(#lilac)"/><g transform="translate(82 102)" font-family="Segoe UI,Arial,sans-serif" fill="#1d2032"><svg x="0" y="0" width="82" height="82" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" aria-hidden="true">
+<defs><linearGradient id="brand" x2="1" y2="1"><stop stop-color="#8469ff"/><stop offset="1" stop-color="#4430d6"/></linearGradient></defs>
+<rect width="40" height="40" rx="12" fill="url(#brand)"/>
+<path d="M8 15 11 9H33L30 15H23L17 28 10 32 11 26 16 15Z" fill="white"/>
+<circle cx="26" cy="27" r="3.5" fill="#c7bcff"/></svg>
+<text x="106" y="69" font-size="80" font-weight="700" letter-spacing="-3">Tabbi</text><text y="171" font-size="44" font-weight="600" letter-spacing="-1">Your pen, your workspace.</text><text y="234" font-size="28" fill="#504977">Pen tablet driver for Windows 10 &amp; 11</text></g>
+<svg x="648" y="44" width="590" height="384" viewBox="0 0 400 260" role="presentation" class="art">
+<defs>
+<linearGradient id="edge" x2="1" y2=".2"><stop stop-color="#3d3c4d"/><stop offset=".23" stop-color="#72728a"/><stop offset=".65" stop-color="#39384b"/><stop offset="1" stop-color="#202032"/></linearGradient>
+<linearGradient id="body" x2=".8" y2="1"><stop stop-color="#53546a"/><stop offset="1" stop-color="#1f1f30"/></linearGradient>
+<linearGradient id="screen" x2="1" y2=".8"><stop stop-color="#303041"/><stop offset=".65" stop-color="#38384b"/><stop offset="1" stop-color="#2f2f43"/></linearGradient>
+<linearGradient id="pen" x2="1" y2="0"><stop stop-color="#141424"/><stop offset=".26" stop-color="#54546b"/><stop offset=".46" stop-color="#838297"/><stop offset=".75" stop-color="#414158"/><stop offset="1" stop-color="#131328"/></linearGradient>
+<linearGradient id="ink" x2="1" y2="0"><stop stop-color="#7960ff"/><stop offset=".58" stop-color="#b697ff"/><stop offset="1" stop-color="#d8cbff"/></linearGradient>
+<filter id="shade" x="-.5" y="-.5" width="2" height="2"><feGaussianBlur stdDeviation="9"/></filter>
+</defs>
+<g transform="matrix(.92 .18 -.42 .72 90 40)">
+<rect x="3" y="13" width="307" height="189" fill="#261b6e" opacity=".34" rx="20" filter="url(#shade)"/>
+<rect y="6" width="310" height="190" rx="18" fill="url(#edge)"/>
+<rect width="310" height="190" rx="18" fill="url(#body)" stroke="#82829b"/>
+<rect x="39" y="11" width="257" height="168" rx="9" fill="url(#screen)" stroke="#55556a"/>
+<path d="M62 36V28H70 M263 28H271V36 M271 152V160H263 M70 160H62V152" stroke="#cbcce9" stroke-width="2" fill="none"/>
+<g fill="#28273a" stroke="#66667e"><rect x="12" y="44" width="15" height="23" rx="5"/><rect x="12" y="70" width="15" height="23" rx="5"/><rect x="12" y="96" width="15" height="23" rx="5"/><rect x="12" y="122" width="15" height="23" rx="5"/></g>
+<circle cx="18" cy="28" r="2" fill="#b3a5ff"/>
+<path fill="url(#ink)" d="M88 115C117 62 146 40 161 51S119 142 139 133 204 45 212 67 178 130 225 98C183 145 171 122 199 79 176 95 148 156 125 142S167 36 144 57Q120 68 88 115Z"/>
+</g>
+<path d="M251 151 361 103" stroke="#0a072b" opacity=".37" stroke-width="10" filter="url(#shade)"/>
+<g transform="translate(255 151) rotate(34) scale(.93 .82)">
+<path d="M-9-33Q-9-186 -8-189C-7-198 7-198 8-189L9-33 1-3H-1Z" fill="url(#pen)"/>
+<rect x="-8.5" y="-146" width="17" height="5" fill="#ad9aff"/><rect x="-6.5" y="-98" width="6" height="36" rx="3" fill="#242439" stroke="#838399"/>
+<path d="M-9-34H9" stroke="#151531"/><path d="M0-5V0" stroke="#d0beff" stroke-width="2.5" stroke-linecap="round"/>
+</g></svg></svg>

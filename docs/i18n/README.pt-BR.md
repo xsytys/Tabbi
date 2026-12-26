@@ -4,7 +4,7 @@
 
 Tabbi é um driver independente e de código aberto para mesas digitalizadoras, escrito em Rust. Se você joga osu! em uma área pequena e usa a mesa inteira para desenhar, salve um perfil para cada atividade. Dá para alternar entre eles pelo ícone na bandeja do Windows.
 
-**[Baixar o Tabbi](https://github.com/xsytys/Tabbi/releases/latest)** · [Mesas digitalizadoras](../../COMPATIBILITY.md) · [Plugins do OTD testados](../../PLUGIN_COMPATIBILITY.md)
+**[Baixar o Tabbi](https://github.com/xsytys/Tabbi/releases)** · [Mesas digitalizadoras](../../COMPATIBILITY.md) · [Plugins do OTD testados](../../PLUGIN_COMPATIBILITY.md)
 
 ## Ajustes para o dia a dia
 

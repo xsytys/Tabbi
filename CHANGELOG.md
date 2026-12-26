@@ -1,4 +1,11 @@
-# 1.0.0
+# 1.0.1-beta.1
+
+* Review release notes in Settings, postpone a notification or skip a specific version. Manual checks still show available packages.
+* Verify each download twice using its SHA-256 and detached CMS signature. Reject the wrong runtime, low disk space and stale manifests.
+* Check the new window and driver connection after restart. Recover the previous build and protected settings if startup fails.
+* Fix an inherited pipe that could block a restart. Add signed checksums, source archives and a CycloneDX inventory to release builds.
+
+# 1.0.0 (source tag)
 
 * Competitive mode preserves filters, original DLLs, bindings and settings. Existing customized motion profiles migrate without losing their mappings.
 * Added signed Stable and Beta update channels, separate Rust and OTD host packages, installation confirmation, revision checks and recovery.

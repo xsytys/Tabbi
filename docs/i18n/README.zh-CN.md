@@ -4,7 +4,7 @@
 
 Tabbi 是一款用 Rust 编写的独立开源数位板驱动。如果你玩 osu! 时只用一小块区域，画画时又想用整块板面，可以分别保存两套配置，直接从 Windows 系统托盘切换。
 
-**[下载 Windows 版 Tabbi](https://github.com/xsytys/Tabbi/releases/latest)** · [数位板支持情况](../../COMPATIBILITY.md) · [OTD 插件测试结果](../../PLUGIN_COMPATIBILITY.md)
+**[下载 Windows 版 Tabbi](https://github.com/xsytys/Tabbi/releases)** · [数位板支持情况](../../COMPATIBILITY.md) · [OTD 插件测试结果](../../PLUGIN_COMPATIBILITY.md)
 
 ## 按用途调整设置
 

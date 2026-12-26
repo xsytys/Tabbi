@@ -4,7 +4,7 @@
 
 Tabbi es un controlador independiente y de código abierto para tabletas gráficas, escrito en Rust. Si juegas a osu! en una zona pequeña y dibujas con toda la tableta, guarda un perfil para cada tarea. Puedes cambiar de perfil desde la bandeja del sistema.
 
-**[Descargar Tabbi](https://github.com/xsytys/Tabbi/releases/latest)** · [Tabletas compatibles](../../COMPATIBILITY.md) · [Pruebas de complementos OTD](../../PLUGIN_COMPATIBILITY.md)
+**[Descargar Tabbi](https://github.com/xsytys/Tabbi/releases)** · [Tabletas compatibles](../../COMPATIBILITY.md) · [Pruebas de complementos OTD](../../PLUGIN_COMPATIBILITY.md)
 
 ## Ajusta la tableta a tu forma de trabajar
 

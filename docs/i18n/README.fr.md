@@ -4,7 +4,7 @@
 
 Tabbi est un pilote libre et indépendant pour tablettes graphiques, écrit en Rust. Vous préférez une petite zone pour osu! et toute la surface de la tablette pour dessiner ? Enregistrez deux profils et passez de l’un à l’autre depuis la zone de notification de Windows.
 
-**[Télécharger Tabbi](https://github.com/xsytys/Tabbi/releases/latest)** · [Tablettes](../../COMPATIBILITY.md) · [Extensions OTD testées](../../PLUGIN_COMPATIBILITY.md)
+**[Télécharger Tabbi](https://github.com/xsytys/Tabbi/releases)** · [Tablettes](../../COMPATIBILITY.md) · [Extensions OTD testées](../../PLUGIN_COMPATIBILITY.md)
 
 ## Trouver ses réglages
 
