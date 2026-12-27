@@ -27,7 +27,7 @@ jobs:
           ref: f3927ac11146cb7dd5c3b43277d5d1e33e36f6d6
           path: .tools/otd
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.24.0'
           package-manager-cache: false
@@ -129,7 +129,7 @@ jobs:
           ref: f3927ac11146cb7dd5c3b43277d5d1e33e36f6d6
           path: .tools/otd
           persist-credentials: false
-      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24.24.0'
           package-manager-cache: false
