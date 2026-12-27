@@ -1,3 +1,21 @@
+# Tabbi 1.0.1-beta.2 · Windows x64
+
+Five paired runs on one Windows 10 machine, alternating the previous local candidate (891bc4e) and the revised reader (80f0781). The benchmark uses a memory sink. Each case processes 1,048,576 reports in batches of 128. Times are nanoseconds per report, with medians across the five runs. The p99 value describes batch averages. It is not input-to-screen latency.
+
+| Case | Mean before → after | p50 before → after | p99 before → after |
+| --- | ---: | ---: | ---: |
+| Absolute | 57.58 → 57.63 | 57.03 → 57.03 | 65.62 → 68.75 |
+| osu! | 55.69 → 55.44 | 55.47 → 55.47 | 68.75 → 63.28 |
+| Rotated | 57.65 → 57.53 | 57.03 → 57.03 | 65.62 → 75.00 |
+| Filter chain | 91.04 → 89.33 | 89.06 → 89.06 | 123.44 → 102.34 |
+| Native plugin | 88.64 → 89.24 | 88.28 → 88.28 | 101.56 → 102.34 |
+
+All five cases had zero measured steady-state allocations and matching output counts and checksums. The medians are close. Tail results vary in both directions, including higher rotated p99. These samples do not establish an overall speedup or a bound on hardware jitter. Reproduce with `cargo bench --locked -p tabbi --bench input`.
+
+## Historical measurements
+
+The following records refer to older releases and test configurations. They are retained for comparison only.
+
 # Tabbi 0.5.0 · Windows x64
 
 Windows 10 19045. Five paired release runs, alternating order, isolated executables and identical SHA-256-approved HawkuFilters 0.3.1.0. Each run checked 2,048 synchronous packets and 32 timer-driven packets. The revised host batches pipe reads and replies and avoids resetting and signaling an event for synchronous DLLs. Returned fields include pen switches, tilt and eraser. The Rust transform retains fractional input.

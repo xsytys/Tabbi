@@ -35,3 +35,19 @@ foreach($channel in 'stable','beta'){
  if(!$rejected){throw 'Modified installer accepted'}
 }
 'Stable and Beta edition links, technical assets and modified inventory checks passed'
+
+$tag='v'+(Select-String '^version = "([^"]+)"' crates/driver/Cargo.toml).Matches.Groups[1].Value
+$commit='1'*40
+$argsForNotes=@{Tag=$tag;Commit=$commit}
+$expected=& "$PSScriptRoot/draft-notes.ps1" @argsForNotes
+$reservation=@{tag_name=$tag;draft=$true;target_commitish=$commit;prerelease=$tag.Contains('-beta.');body=$expected;assets=@()}
+& "$PSScriptRoot/draft-notes.ps1" @argsForNotes -Reservation $reservation
+foreach($change in @{draft=$false},@{target_commitish='2'*40},@{assets=@('file')},@{body='edited'},@{prerelease=!$reservation.prerelease}){
+ $bad=$reservation.Clone()
+ foreach($item in $change.GetEnumerator()){$bad[$item.Key]=$item.Value}
+ try{
+  & "$PSScriptRoot/draft-notes.ps1" @argsForNotes -Reservation $bad
+  throw 'Modified reservation accepted'
+ }catch{if($_.Exception.Message -ne 'Existing draft or release requires manual review'){throw}}
+}
+'Revision-bound empty draft and conflict checks passed'

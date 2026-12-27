@@ -56,9 +56,15 @@ $commit=Invoke-TabbiGitHub api "repos/{owner}/{repo}/commits/$tag" --jq '.sha'
 if($commit -cne $env:GITHUB_SHA){throw 'Tag moved'}
 $release=Get-TabbiRelease $tag
 if($Mode -eq 'Draft'){
- if($release){throw 'A draft or release already exists. Review it before retrying.'}
  $files=$public.FullName
- Invoke-TabbiGitHub release create $tag --verify-tag --target $commit --draft --prerelease=$preview --title "Tabbi $tag · $($m.channel)" --notes-file "$root/notes.md" @files
+ if($release){
+  # Only a pristine reservation for this exact revision can be populated.
+  & "$PSScriptRoot/draft-notes.ps1" -Tag $tag -Commit $commit -Reservation $release
+  Invoke-TabbiGitHub release edit $tag --draft=true --notes-file "$root/notes.md"
+  Invoke-TabbiGitHub release upload $tag @files
+ }else{
+  Invoke-TabbiGitHub release create $tag --verify-tag --target $commit --draft --prerelease=$preview --title "Tabbi $tag · $($m.channel)" --notes-file "$root/notes.md" @files
+ }
  $release=Get-TabbiRelease $tag
  if(!$release.draft){throw 'Expected a draft'}
  Assert-TabbiFiles $release $public -Exact

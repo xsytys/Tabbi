@@ -8,7 +8,7 @@ Reference [OpenTabletDriver v0.6.8.1](https://github.com/OpenTabletDriver/OpenTa
 | Matching | VID/PID, nullable lengths, indexed strings, WinUsage | Native enumeration and H420 fixture | No WinUSB path or HID_REPORTS descriptor comparison. Equal scores use catalog order |
 | Initialization | Indexed strings, delayed feature reports, output writes | Built and reviewed | Writes require enabled output. Failure stops reader. Windows lengths and vendor sequences need hardware |
 | Discovery, reconnect | 2 s scans, device and resume notifications, one settling scan, selective reuse and bounded retry | Enumerated 17 local collections | Physical replug untested. Manual refresh and display changes restart readers |
-| Concurrency | One reader per endpoint, per-model selection | CLI and profiles tested | Two identical models share profile and auxiliary association |
+| Concurrency | One reader per endpoint, per-model selection | CLI and profiles tested | Same-model profiles remain shared. Windows container pairing for auxiliary endpoints is tested with fixtures only |
 | Protocols | 54 referenced classes and three additional decoders | 682 comparisons with C# and deterministic fuzz inputs | [Detailed limits](docs/PROTOCOLS.md), especially short Bamboo and Cintiq reports |
 | Absolute mapping | Areas, rotation, aspect, clip, reject, physical pixels | Geometry ranges, negative origin, multi-display fixtures | Missing real mixed DPI test |
 | Relative motion | X/Y sensitivity, rotation, fractional carry, timeout, lift | Reset tests | OS acceleration and pen-lift jitter on hardware unverified |

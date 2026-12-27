@@ -4,7 +4,9 @@
 - Failed checks no longer delay the next launch by a day. Update notices follow the saved repository and channel. Filter and language packs refresh without restarting the app.
 - A stale import preview cannot overwrite newer settings. File reads have explicit limits, and backups use the same bytes that passed validation.
 - Reduced IPC work per poll and removed duplicate auxiliary device serialization. Pen mapping and the on-wire framing stay unchanged.
-
+- Match auxiliary controls to the correct pen by Windows device container when identical tablets are present. Skip ambiguous matches. Retry a failed final button release once.
+- Preview a minimal diagnostic report in ten languages. Sending is disabled in this build.
+- Updated the base64 codec, Windows bindings and compatible .NET 10 dependencies. Strengthened checks on imported content and package extraction.
 - Choose Setup or a Portable ZIP directly from the download table. Earlier clients can still fetch a signed full update.
 - Fixed recovery when explicitly rolling back to the original 1.0.0 preview. Serialized update preparation and added checks for conflicting releases, damaged files and redirected folders.
 - Strengthened plugin consent, local IPC and WebView2 isolation. Diagnostics omit identifying device and profile fields.
