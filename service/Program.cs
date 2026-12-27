@@ -133,6 +133,7 @@ internal static class Program
             {
                 "sync" or "packages" or "install" or "import" or "scan" or "inspect" or "trust" or "revoke" or "uninstall" or "otd-settings" => await Packages.Handle(q),
                 "skip-version" or "check" or "fetch" or "apply" or "rollback" or "recover" => await Updates.Handle(q),
+                "report-info" or "send-report" => await Reports.Handle(q),
                 _ => throw new InvalidOperationException("Unknown operation")
             };
             Reply(new { result }); return 0;

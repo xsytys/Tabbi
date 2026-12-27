@@ -57,6 +57,8 @@ In beta.2, setup step three lets you turn off update checks and OTD catalog sync
 
 ## Development
 
+The [diagnostic report](../PRIVACY.md) previews only the version, schema and six status flags. This build has no destination. Local export and recording remain separate.
+
 The Rust host embeds the local HTML, stylesheet, script and ten dictionaries. A restrictive content security policy blocks network resources. User-supplied names and log text are escaped. Driver errors retain the original diagnostic text. The UI polls status at 1 Hz, or up to 10 Hz during the pen test and calibration. Hidden documents stop polling. A stale revision blocks Save and preserves pending edits until the user discards them.
 
 Run `node ui/test.cjs` to validate translation parity, syntax and bundle size. With Edge and Playwright installed, run `node ui/test.cjs --browser`. The Edge suite simulates the WebView2 host, tests wizard, profile edits, save conflicts, area dragging, raw units, calibration, bindings, filter ordering, escaped device data and localized layouts. It never writes to a real device or the registry. Run the native application separately to verify WebView2 messages, file dialogs, downloads, tray, HID and physical displays.

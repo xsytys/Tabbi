@@ -58,12 +58,14 @@ jobs:
         run: |
           . ./dev.ps1
           ./scripts/host.ps1
+          dotnet restore receiver --locked-mode
+          if($LASTEXITCODE){throw 'Receiver restore'}
+          dotnet run --no-restore -c Release --project receiver -- --self-test
+          if($LASTEXITCODE){throw 'Receiver tests'}
           dotnet restore tests/managed --locked-mode
           if($LASTEXITCODE){throw 'Restore failed'}
-          dotnet list service package --vulnerable --include-transitive --format json > build/dependency-audit.json
+          dotnet list Tabbi.sln package --vulnerable --include-transitive --format json > build/dependency-audit.json
           if($LASTEXITCODE -or (Select-String '"vulnerabilities"' build/dependency-audit.json)){throw 'NuGet audit'}
-          dotnet list tests/managed package --vulnerable --include-transitive --format json > build/tests-audit.json
-          if($LASTEXITCODE -or (Select-String '"vulnerabilities"' build/tests-audit.json)){throw 'Test dependency audit'}
           dotnet run --no-restore -c Release --project tests/managed
           if ($LASTEXITCODE) {throw 'Managed tests'}
           dotnet run --no-build -c Release --project tests/managed -- --matrix --compare

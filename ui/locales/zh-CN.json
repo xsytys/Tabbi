@@ -286,5 +286,11 @@
   "changelog": "更新日志",
   "noHistory": "检查更新即可查看版本说明。",
   "verifying": "正在验证签名和校验和",
-  "backup": "正在备份文件和设置"
+  "backup": "正在备份文件和设置",
+  "shareReport": "诊断报告",
+  "reportScope": "仅包含版本和六项状态，不包含坐标、标识符或日志。服务器可见您的 IP 地址。",
+  "reportDisabled": "此版本已禁用发送。报告只保留在本机。",
+  "reportConsent": "同意将此加密报告发送一次至",
+  "reportSend": "发送报告",
+  "reportSent": "已收到报告"
 }

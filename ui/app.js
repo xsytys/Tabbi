@@ -468,8 +468,9 @@ function settings(){
  updateCard()+recoveryCard()+card('<div class="split"><h2>Tabbi '+esc(statusData.version)+'</h2>'+button('setup','start','', 'next')+'</div>');
 }
 function diagnostics(){
- if(!config.diagnostic&&!sessionDiagnostics)return card(heading(t('diagnostics'))+'<small>'+t('measureHelp')+'</small><div class="buttons">'+button('openDiag','analyzer','primary','diagnostics')+button('diagnostics','export','','export')+'</div>');
- return deviceChoice()+conflictCard()+card(heading(t('diagnostics'),button('diagnostics','export','', 'export'))+
+ const actions=button('diagnostics','export','','export')+button('reportInfo','shareReport','','diagnostics',!!serviceBusy);
+ if(!config.diagnostic&&!sessionDiagnostics)return card(heading(t('diagnostics'))+'<small>'+t('measureHelp')+'</small><div class="buttons">'+button('openDiag','analyzer','primary','diagnostics')+actions+'</div>');
+ return deviceChoice()+conflictCard()+card(heading(t('diagnostics'))+'<div class="buttons">'+actions+'</div>'+
  '<div class="grid3"><div>HID · '+countDevices(statusData.hid_count)+'</div><div>'+t('models')+' · '+number(statusData.models)+'</div><div>'+t('display')+' · '+number(statusData.monitors.length)+'</div></div>'+button('scan','drivers'))+probeCard()+
  (!statusData.devices.length?card(heading(t('no'),button('detect','rescan'))+'<p>'+t('hint')+'</p>'):'')+
  (card(heading('HID · JSON')+'<div class="buttons">'+button('editor','editor','','add',statusData.config.enabled)+button('record','capture','','export',!device())+'</div>'+(statusData.config.enabled?'<p>'+t('disable')+'</p>':'')))+stressCard()+

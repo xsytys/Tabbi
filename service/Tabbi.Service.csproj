@@ -24,6 +24,7 @@
     <PackageReference Include="Octokit" Version="14.0.0" />
     <PackageReference Include="SharpZipLib" Version="1.4.2" />
     <EmbeddedResource Include="../build/publisher.cer" Condition="Exists('../build/publisher.cer')" LogicalName="publisher.cer" />
+    <EmbeddedResource Condition="'$(TabbiReportTarget)' != ''" Include="$(TabbiReportTarget)" LogicalName="report-target.json" />
     <EmbeddedResource Include="../ui/official.json" LogicalName="official.json" />
     <InternalsVisibleTo Include="Tabbi.Tests" />
     <PackageReference Include="OpenTabletDriver.Plugin" Version="0.6.8.1" />

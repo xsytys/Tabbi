@@ -286,5 +286,11 @@
   "changelog": "변경 내역",
   "noHistory": "업데이트를 확인하면 변경 내역이 표시됩니다.",
   "verifying": "서명 및 체크섬 확인 중",
-  "backup": "파일 및 설정 백업 중"
+  "backup": "파일 및 설정 백업 중",
+  "shareReport": "진단 보고서",
+  "reportScope": "버전과 상태 값 6개만 포함합니다. 좌표, 식별자, 로그는 제외됩니다. 서버에서 IP 주소를 볼 수 있습니다.",
+  "reportDisabled": "이 빌드에서는 전송이 꺼져 있습니다. 보고서는 이 PC에만 남습니다.",
+  "reportConsent": "암호화된 보고서를 다음 주소로 한 번만 전송하는 데 동의합니다",
+  "reportSend": "보고서 전송",
+  "reportSent": "보고서가 수신되었습니다"
 }

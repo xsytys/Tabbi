@@ -286,5 +286,11 @@
   "changelog": "Historique des versions",
   "noHistory": "Recherchez des mises à jour pour voir les nouveautés.",
   "verifying": "Vérification de la signature et de la somme de contrôle",
-  "backup": "Sauvegarde des fichiers et des réglages"
+  "backup": "Sauvegarde des fichiers et des réglages",
+  "shareReport": "Rapport de diagnostic",
+  "reportScope": "Le rapport indique la version et six états. Il exclut les coordonnées, les identifiants et les journaux. Le serveur verra votre adresse IP.",
+  "reportDisabled": "Envoi désactivé dans cette version. Le rapport reste sur ce PC.",
+  "reportConsent": "Envoyer ce rapport chiffré une seule fois à",
+  "reportSend": "Envoyer le rapport",
+  "reportSent": "Rapport reçu"
 }

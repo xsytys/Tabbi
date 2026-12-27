@@ -78,6 +78,8 @@ function handleService(op,ok,data,error){
  }
  else if(!data.skip){
   switch(op){
+   case 'report-info':if(route==='diagnostics'&&!modal.open)reportDialog(data);break;
+   case 'send-report':if(data.sent)notify(t('reportSent'));break;
    case 'stress':stressBefore=stressNow||stressBefore;stressNow=data;break;
    case 'check':
     if(!matchesRelease(data,baseline.updates))break;
@@ -110,6 +112,24 @@ function handleService(op,ok,data,error){
  if(!modal.open&&['settings','diagnostics','filters'].includes(route)&&!drag&&!document.activeElement?.matches('input,textarea'))render();
  if(modal.open&&byId('dllList'))dllDialog();
  setTimeout(automaticCheck,400);
+}
+function reportDialog({host,version}){
+ const s=statusData,report={tablet:s.devices.length>0,reader:s.devices.some(d=>d.active===true),
+  rejected:s.devices.some(d=>d.rejected>0),multiDisplay:s.monitors.length>1,logOverflow:s.log_dropped>0,safeMode:!!s.safe};
+ dialog(t('shareReport'),'<p>'+esc(t('reportScope'))+'</p><pre id="reportPreview"></pre>'+
+  (host?'<label><input id="reportConsent" type="checkbox"> '+esc(t('reportConsent'))+' <b id="reportHost"></b></label>':
+  '<p>'+esc(t('reportDisabled'))+'</p>')+
+  '<button type="button" class="primary" id="sendReport" disabled>'+esc(t('reportSend'))+'</button>');
+ byId('reportPreview').textContent=JSON.stringify({schema:1,version,...report},null,2);
+ if(!host)return;
+ byId('reportHost').textContent=host;
+ const consent=byId('reportConsent'),send=byId('sendReport');
+ consent.onchange=()=>{send.disabled=!consent.checked};
+ send.onclick=()=>{
+  if(!modal.open||!consent.checked||serviceBusy)return;
+  send.disabled=true;consent.checked=false;modal.close();
+  service('send-report',{host,report,confirm:true});
+ };
 }
 function updateCard(){
  const u=config.updates||{};

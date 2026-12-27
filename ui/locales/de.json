@@ -286,5 +286,11 @@
   "changelog": "Änderungen",
   "noHistory": "Nach Updates suchen, um die Änderungen zu sehen.",
   "verifying": "Signatur und Prüfsumme werden geprüft",
-  "backup": "Dateien und Einstellungen werden gesichert"
+  "backup": "Dateien und Einstellungen werden gesichert",
+  "shareReport": "Diagnosebericht",
+  "reportScope": "Enthalten sind nur die Version und sechs Statuswerte. Keine Koordinaten, Kennungen oder Protokolle. Der Server sieht Ihre IP-Adresse.",
+  "reportDisabled": "Der Versand ist in dieser Version deaktiviert. Der Bericht bleibt auf diesem PC.",
+  "reportConsent": "Diesen verschlüsselten Bericht einmal senden an",
+  "reportSend": "Bericht senden",
+  "reportSent": "Bericht empfangen"
 }

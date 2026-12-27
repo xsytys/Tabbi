@@ -7,6 +7,8 @@
 *.tmp
 Thumbs.db
 
+/receiver/bin/
+/receiver/obj/
 /service/bin/
 /service/obj/
 /tests/*/bin/

@@ -9,7 +9,8 @@ This workspace has an isolated toolchain in .tools. Dot-source dev.ps1 in each n
 # Omit this clone when rebuilding from Tabbi-source.zip with the included upstream archive.
 git clone --depth 1 --branch v0.6.8.1 https://github.com/OpenTabletDriver/OpenTabletDriver.git .tools/otd
 ./scripts/host.ps1
-dotnet restore tests/managed --locked-mode
+dotnet restore Tabbi.sln --locked-mode
+dotnet run --no-restore -c Release --project receiver -- --self-test
 dotnet run --no-restore -c Release --project tests/managed
 cargo fmt --all --check
 cargo clippy --locked --workspace --all-targets -- -D warnings

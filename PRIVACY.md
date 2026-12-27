@@ -1,12 +1,18 @@
 # Privacy in Tabbi
 
-Tabbi processes pen reports on this PC and does not upload telemetry, profiles or crash reports. No account is required. Third-party plugins and the Microsoft WebView2 runtime can have their own network behavior.
+Tabbi processes pen input on this PC. Official builds have no report destination. There is no background telemetry or automatic crash upload. No account is required. Third-party plugins and the Microsoft WebView2 runtime can have their own network behavior.
 
 ## Network choices
 
 In the beta.2 source build, the last setup step lets you turn off automatic release checks and OTD catalog sync independently. Both options start enabled. Tabbi waits for setup to be saved before either automatic request. If you dismiss the wizard, reopen setup in Settings to finish. You can change both switches later in **Settings → Updates**. On the published beta.1, catalog sync is under advanced settings and automatic requests can start during setup.
 
 A check requests a signed channel file from the configured GitHub repository. Catalog sync reads the OpenTabletDriver plugin repository. Manual checks, plugin downloads and updates still work with automatic checks off. GitHub and its download hosts receive ordinary HTTPS request data such as your IP address, the requested URL and Tabbi's user agent. A plugin download identifies the selected asset. Opening a plugin source link uses your default browser. A check alone never grants DLL trust or installs an update.
+
+## Voluntary diagnostic report
+
+**Diagnostics → Diagnostic report** previews a separate, small message. Opening or closing it sends nothing. The message has a schema number, the app version and six yes/no values. These indicate whether a tablet was detected, a reader is active, reports were rejected, several monitors are present, log entries were dropped and safe mode is on. There are no coordinates, timings, device identifiers, names, profiles, paths or log entries.
+
+Sending is unavailable in this build. A future deployment requires an infrastructure review and explicit project approval. In a configured build the dialog shows the receiving host. Each report requires a fresh, unchecked consent box and a click on **Send report**. There is no queue or automatic retry. The service encrypts that snapshot before HTTPS transport. The server still sees your network address and request time. This is data minimization, not a guarantee of anonymity. See the [receiver and deployment requirements](docs/DIAGNOSTICS.md).
 
 ## What stays on disk
 

@@ -286,5 +286,11 @@
   "changelog": "Lịch sử thay đổi",
   "noHistory": "Kiểm tra cập nhật để xem các thay đổi.",
   "verifying": "Đang xác minh chữ ký và mã kiểm tra",
-  "backup": "Đang sao lưu tệp và cài đặt"
+  "backup": "Đang sao lưu tệp và cài đặt",
+  "shareReport": "Báo cáo chẩn đoán",
+  "reportScope": "Chỉ gồm phiên bản và sáu chỉ báo trạng thái. Không có tọa độ, mã định danh hay nhật ký. Máy chủ sẽ thấy địa chỉ IP của bạn.",
+  "reportDisabled": "Bản này không cho phép gửi. Báo cáo chỉ nằm trên máy này.",
+  "reportConsent": "Gửi báo cáo đã mã hóa này một lần đến",
+  "reportSend": "Gửi báo cáo",
+  "reportSent": "Đã nhận báo cáo"
 }

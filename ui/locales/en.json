@@ -286,5 +286,11 @@
   "changelog": "Release notes",
   "noHistory": "Check for updates to see release notes.",
   "verifying": "Verifying signature and checksum",
-  "backup": "Backing up files and settings"
+  "backup": "Backing up files and settings",
+  "shareReport": "Diagnostic report",
+  "reportScope": "Only the version and six status flags are included. No coordinates, identifiers or logs. The server sees your IP address.",
+  "reportDisabled": "Sending is disabled in this build. Nothing leaves this PC.",
+  "reportConsent": "Send this encrypted report once to",
+  "reportSend": "Send report",
+  "reportSent": "Report received"
 }

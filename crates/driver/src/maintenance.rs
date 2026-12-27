@@ -120,6 +120,8 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     if !matches!(
         op.as_str(),
         "sync"
+            | "report-info"
+            | "send-report"
             | "packages"
             | "install"
             | "import"
@@ -140,7 +142,14 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     }
     if matches!(
         op.as_str(),
-        "rollback" | "apply" | "install" | "import" | "trust" | "revoke" | "uninstall"
+        "send-report"
+            | "rollback"
+            | "apply"
+            | "install"
+            | "import"
+            | "trust"
+            | "revoke"
+            | "uninstall"
     ) && q["confirm"] != true
     {
         return Err("Confirmation required".into());

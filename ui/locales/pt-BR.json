@@ -286,5 +286,11 @@
   "changelog": "Histórico de alterações",
   "noHistory": "Verifique se há atualizações para ver as novidades.",
   "verifying": "Verificando assinatura e soma de verificação",
-  "backup": "Fazendo backup dos arquivos e das configurações"
+  "backup": "Fazendo backup dos arquivos e das configurações",
+  "shareReport": "Relatório de diagnóstico",
+  "reportScope": "Inclui apenas a versão e seis indicadores. Sem coordenadas, identificadores ou registros. O servidor verá seu endereço IP.",
+  "reportDisabled": "O envio está desativado nesta versão. O relatório fica neste computador.",
+  "reportConsent": "Enviar este relatório criptografado uma única vez para",
+  "reportSend": "Enviar relatório",
+  "reportSent": "Relatório recebido"
 }

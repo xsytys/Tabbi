@@ -41,6 +41,7 @@ byte[] Detached(byte[] bytes)
     cms.ComputeSignature(new CmsSigner(cert) { IncludeOption = X509IncludeOption.EndCertOnly });
     return cms.Encode();
 }
+await ReportTests.Check();
 var signed = Sign(manifest);
 Require(Updates.Verify(signed, cert.RawData, "stable").version == "0.5.0", "CMS");
 Deny(() => Updates.Verify(signed, cert.RawData, "beta"));

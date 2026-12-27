@@ -44,7 +44,7 @@ async function run(){
      if(cmd==='startup')fixture.startup=request.enabled;
      if(cmd==='service'){
       const {op}=request, id='A'.repeat(64);
-      const data=op==='check'?{available:['app','core','host','plugins'],repo:'local/example',checked:Date.now(),sizes:{app:3145728},version:'1.0.1',notes:'<img id=unsafe>',channel:'stable'}:
+      const data=op==='report-info'?{host:window.testHost||'',version:fixture.version}:op==='send-report'?{sent:true}:op==='check'?{available:['app','core','host','plugins'],repo:'local/example',checked:Date.now(),sizes:{app:3145728},version:'1.0.1',notes:'<img id=unsafe>',channel:'stable'}:
         op==='fetch'?{downloaded:'app'}:op==='apply'?{restarting:true}:
         op==='stress'?{case:'test',version:'1.0.0',batch:128,reports:524288,digest:'abc',mean:50,p50:49,p95:55,p99:60,max:100}:
         op==='inspect'?[{name:'Example',type:'Sample.Filter',kind:'filter',properties:[{name:'K',value:1,type:'Single'}]}]:
@@ -289,7 +289,25 @@ async function run(){
   await page.evaluate(()=>{
    window.testMeasurement={count:2,hz:200,name:'<img id=unsafe>',profile:'Desktop',samples:[[0,1,1000,[10,20],[10,20],3,[1,1,1920,1080]],[5000,2,900,[11,21],[10,20],4,[960,540,1920,1080]]],stage_ns:[],interval_ms:{p50:5},processing_ns:{p50:950},age_ms:0,output:false,monitor_missed:0,filters:[]};
   });
-  await click('go:diagnostics');await click('openDiag');await click('runBench');await page.waitForSelector('main table');
+  await click('go:diagnostics');await click('reportInfo');
+  await page.waitForSelector('#reportPreview');
+  assert.equal(await page.locator('#reportConsent').count(),0);
+  assert(await page.locator('#sendReport').isDisabled());
+  await click('close');
+  await page.evaluate(()=>window.testHost='reports.invalid');
+  await click('reportInfo');await page.waitForSelector('#reportConsent');
+  assert(await page.locator('#sendReport').isDisabled());
+  const preview=JSON.parse(await page.locator('#reportPreview').textContent());
+  assert.deepEqual(Object.keys(preview),['schema','version','tablet','reader','rejected','multiDisplay','logOverflow','safeMode']);
+  await page.check('#reportConsent');await page.click('#sendReport');
+  await page.waitForFunction(()=>!serviceBusy&&!modal.open);
+  const sent=await page.evaluate(()=>commands.filter(c=>c.op==='send-report'));
+  assert.equal(sent.length,1);assert.equal(sent[0].confirm,true);
+  assert.deepEqual({schema:1,version:preview.version,...sent[0].report},preview);
+  await click('reportInfo');await page.waitForSelector('#reportConsent');
+  assert(!await page.isChecked('#reportConsent'));await click('close');
+  await page.evaluate(()=>delete window.testHost);
+  await click('openDiag');await click('runBench');await page.waitForSelector('main table');
   await page.evaluate(async()=>{
    const version='<i id=unsafe>1.0</i>';
    await loadBench(new Blob([JSON.stringify({...stressNow,version})]));
