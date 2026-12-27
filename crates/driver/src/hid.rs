@@ -85,7 +85,7 @@ fn caps(h: &Handle, path: String) -> Result<Endpoint> {
         };
         let mut data = 0;
         let mut c = HIDP_CAPS::default();
-        if !HidD_GetAttributes(h.0, &mut a) || !HidD_GetPreparsedData(h.0, &mut data) {
+        if HidD_GetAttributes(h.0, &mut a) == 0 || HidD_GetPreparsedData(h.0, &mut data) == 0 {
             return Err(error());
         }
         let result = HidP_GetCaps(data, &mut c);
@@ -110,15 +110,15 @@ fn caps(h: &Handle, path: String) -> Result<Endpoint> {
 fn indexed(h: &Handle, i: u8) -> Option<String> {
     let mut buf = [0u16; 256];
     // SAFETY: the byte count matches the UTF-16 output buffer.
-    unsafe {
+    let ok = unsafe {
         HidD_GetIndexedString(
             h.0,
             i.into(),
             buf.as_mut_ptr().cast(),
             size_of_val(&buf) as u32,
         )
-    }
-    .then(|| {
+    };
+    (ok != 0).then(|| {
         String::from_utf16_lossy(&buf)
             .trim_end_matches('\0')
             .to_owned()
@@ -263,7 +263,7 @@ pub fn run(
                 return Ok(());
             }
             // SAFETY: validated feature size includes the report ID. Synchronous call.
-            if !unsafe { HidD_SetFeature(h.0, bytes.as_ptr().cast(), bytes.len() as u32) } {
+            if unsafe { HidD_SetFeature(h.0, bytes.as_ptr().cast(), bytes.len() as u32) } == 0 {
                 return Err(error());
             }
         }

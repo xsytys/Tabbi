@@ -1,5 +1,6 @@
 use crate::Result;
-use base64::{Engine, engine::general_purpose::STANDARD};
+use crate::STANDARD;
+use base64::Engine;
 use serde_json::Value;
 fn protect(mut input: Vec<u8>, seal: bool) -> Result<Vec<u8>> {
     use std::ptr::{null, null_mut};

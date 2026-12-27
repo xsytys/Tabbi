@@ -9,6 +9,11 @@ pub mod maintenance;
 pub mod metrics;
 pub mod migration;
 pub type Result<T> = std::result::Result<T, String>;
+// Runtime feature detection, with scalar fallback. Only used for files and maintenance.
+static STANDARD: std::sync::LazyLock<base64::engine::Simd> = std::sync::LazyLock::new(|| {
+    base64::engine::Simd::standard(base64::engine::general_purpose::PAD)
+});
+
 pub fn wide(s: &str) -> Vec<u16> {
     s.encode_utf16().chain([0]).collect()
 }

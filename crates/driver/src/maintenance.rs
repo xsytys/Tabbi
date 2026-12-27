@@ -1,9 +1,10 @@
+use crate::STANDARD;
 use crate::{
     Result, bridge,
     config::{Profile, Rect},
     pipeline::{Monitor, Pipeline},
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::Engine;
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Read, Write},

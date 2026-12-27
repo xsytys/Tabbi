@@ -72,8 +72,9 @@ fn hash_file(file: &std::fs::File) -> Result<String> {
 // An independently updated host must have a publisher-signed digest. A local
 // data-folder certificate must never authorize a different executable.
 fn signed_host(path: &Path, digest: &str) -> bool {
+    use crate::STANDARD;
     use crate::catalog::updates::{PUBLISHER, verify};
-    use base64::{Engine, engine::general_purpose::STANDARD};
+    use base64::Engine;
     let proof = || -> Option<Value> {
         if PUBLISHER.is_empty() {
             return None;
