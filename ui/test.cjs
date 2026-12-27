@@ -99,6 +99,12 @@ async function run(){
   await click('go:filters');await click('dllManager');
   await page.waitForSelector('#dllSearch');
   assert.ok(await page.evaluate(()=>byId('dllList').textContent.includes(t('catalogFallback'))));
+  await page.evaluate(()=>{
+   const value='"><i id=unsafe>';
+   dllSearch=sourceFile=value;dllDialog();
+   if(byId('unsafe')||byId('dllPath').value!==value||byId('dllSearch').value!==value)throw Error('Plugin field roundtrip');
+   sourceFile='';
+  });
   await page.locator('#dllSearch').fill('legacy');
   assert.equal(await page.locator('#dllRemote option').count(),1);
   assert.equal(await page.locator('[data-act=dllInstall]').isDisabled(),true);
@@ -283,7 +289,13 @@ async function run(){
   await page.evaluate(()=>{
    window.testMeasurement={count:2,hz:200,name:'<img id=unsafe>',profile:'Desktop',samples:[[0,1,1000,[10,20],[10,20],3,[1,1,1920,1080]],[5000,2,900,[11,21],[10,20],4,[960,540,1920,1080]]],stage_ns:[],interval_ms:{p50:5},processing_ns:{p50:950},age_ms:0,output:false,monitor_missed:0,filters:[]};
   });
-  await click('go:diagnostics');await click('openDiag');await click('runBench');await page.waitForSelector('main table');await click('probe');
+  await click('go:diagnostics');await click('openDiag');await click('runBench');await page.waitForSelector('main table');
+  await page.evaluate(async()=>{
+   const version='<i id=unsafe>1.0</i>';
+   await loadBench(new Blob([JSON.stringify({...stressNow,version})]));
+   if(byId('unsafe')||byId('comparisonVersion')?.textContent!==version)throw Error('Benchmark label');
+  });
+  await click('probe');
   await page.waitForSelector('#metrics .trace');
   await page.locator('#aim summary').click();await page.keyboard.press('Space');
   await page.waitForFunction(()=>accuracy.length===1);

@@ -146,7 +146,7 @@ function detailsFor(a){
 function stressCard(){
  const a=stressNow,b=stressBefore;
  const results=a?'<small>'+esc(a.case)+' · '+number(a.reports)+' · ns</small><table><thead><tr><th></th><th>'+esc(a.version)+'</th>'+
- (b?'<th>'+esc(b.version)+'</th><th>Δ %</th>':'')+'</tr></thead><tbody>'+['mean','p50','p95','p99','max'].map(k=>'<tr><td>'+k+'</td><td>'+metric(a[k])+'</td>'+
+ (b?'<th id="comparisonVersion"></th><th>Δ %</th>':'')+'</tr></thead><tbody>'+['mean','p50','p95','p99','max'].map(k=>'<tr><td>'+k+'</td><td>'+metric(a[k])+'</td>'+
   (b?'<td>'+metric(b[k])+'</td><td>'+(a.digest===b.digest&&b[k]?metric(100*(a[k]/b[k]-1)):'—')+'</td>':'')+'</tr>').join('')+'</tbody></table>'+
  (b&&a.digest!==b.digest?'<strong class="danger">Δ '+t('invalid')+' · checksum</strong>':''):'';
  return card(heading(t('stress'),button('runBench','startBench','primary','',!!serviceBusy||monitoring||statusData.config.enabled))+
@@ -158,7 +158,7 @@ async function loadBench(file){
  try{
   if(file.size>16384)throw Error();
   const b=JSON.parse(await file.text());
-  if(!stressNow||b.case!==stressNow.case||b.batch!==stressNow.batch||b.reports!==stressNow.reports||typeof b.version!=='string'||!['mean','p50','p95','p99','max'].every(k=>Number.isFinite(b[k])&&b[k]>=0))throw Error();
+  if(!stressNow||b.case!==stressNow.case||b.batch!==stressNow.batch||b.reports!==stressNow.reports||typeof b.version!=='string'||b.version.length>64||!['mean','p50','p95','p99','max'].every(k=>Number.isFinite(b[k])&&b[k]>=0))throw Error();
   stressBefore=b;render();
  }catch{notify(t('invalid'))}
 }
@@ -211,13 +211,15 @@ function dllDialog(){
   '<div class="buttons">'+(p.approved?button('dllInspect:'+i,'inspect','','',!p.intact)+button('dllRevoke:'+i,'revoke','danger',''):button('dllTrust:'+i,'trust','','',!p.eligible||!p.intact))+newer(p)+button('dllUninstall:'+i,'delete','danger','',inUse(p.id)||!!serviceBusy)+'</div>'+
   (checks.get(p.id)?.tests?'<small>'+esc(checks.get(p.id).tests)+'</small>':'')+
   (p.id===inspected?managedTypes.map((v,j)=>'<div class="split"><span>'+esc(v.name)+'<small>'+esc(v.kind)+' · '+v.properties.length+adviceFor(p.id,v.type)+'</small></span>'+button('dllAdd:'+j,'add','','add')+'</div>').join(''):'')+'</section>').join('');
- const local='<details '+(imports.length||otdProfiles.length?'open':'')+'><summary>'+t('import')+' · DLL / ZIP / OTD</summary><div class="stack"><input id="dllPath" placeholder="C:\\…\\Plugin.dll" value="'+esc(sourceFile)+'"><div class="buttons">'+button('dllImport','import')+button('dllScan','scanOtd')+button('dllSettings','otdSettings')+'</div>'+
+ const local='<details '+(imports.length||otdProfiles.length?'open':'')+'><summary>'+t('import')+' · DLL / ZIP / OTD</summary><div class="stack"><input id="dllPath" placeholder="C:\\…\\Plugin.dll" ><div class="buttons">'+button('dllImport','import')+button('dllScan','scanOtd')+button('dllSettings','otdSettings')+'</div>'+
  imports.map((f,i)=>'<div class="split"><small>'+esc(f)+'</small>'+button('dllFolder:'+i,'import')+'</div>').join('')+'<small>'+t('otdSettings')+' · '+otdProfiles.length+'</small></div></details>';
  dialog('OTD · Plugin API 0.6.8.1','<div class="stack" id="dllList"><small>'+t('dllWarning')+'</small>'+taskStatus()+
  (packageData?.fallback?'<small role="status">'+esc(t('catalogFallback'))+'</small>':'')+
  '<div class="buttons">'+button('dllSync','sync','','rescan',!!serviceBusy)+'<span>'+catalog.filter(p=>p.Eligible).length+' / '+catalog.length+'</span></div>'+
- (catalog.length?'<input type="search" id="dllSearch" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" value="'+esc(dllSearch)+'"><select id="dllRemote" size="6"></select><small id="dllInfo"></small>'+button('dllInstall','install','primary','',!!serviceBusy):'')+local+rows+'</div>');
+ (catalog.length?'<input type="search" id="dllSearch" aria-label="'+esc(t('search'))+'" placeholder="'+esc(t('search'))+'" ><select id="dllRemote" size="6"></select><small id="dllInfo"></small>'+button('dllInstall','install','primary','',!!serviceBusy):'')+local+rows+'</div>');
+ byId('dllPath').value=sourceFile;
  if(!catalog.length)return;
+ byId('dllSearch').value=dllSearch;
  const remote=byId('dllRemote'),install=modal.querySelector('[data-act="dllInstall"]');
  const info=()=>{
   const m=catalog[remote.value];

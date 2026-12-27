@@ -265,6 +265,15 @@ internal static class Updates
     {
         Require(Files.Contains(s) || Regex.IsMatch(s, @"\Alicenses/[a-zA-Z0-9_.+-]+\.txt\z"), "Invalid update path " + s);
     }
+    internal static string StagedPath(string root, string name)
+    {
+        CheckName(name);
+        string folder = Path.GetFullPath(root) + Path.DirectorySeparatorChar;
+        string path = Path.GetFullPath(Path.Combine(folder, name));
+        if (!path.StartsWith(folder, StringComparison.OrdinalIgnoreCase))
+            throw new InvalidDataException("Invalid update target");
+        return path;
+    }
     static void CheckRoot()
     {
         foreach (var path in new[] { Root, Transaction, Path.Combine(Root, "licenses") })
@@ -339,9 +348,11 @@ internal static class Updates
                 string name = e.FullName.Replace('\\', '/');
                 if (key != "app") Require(name == Binary(key) || name == Proof(key), "Wrong component");
                 if (name is "portable.flag" or "licenses/") continue;
-                CheckName(name); Require((sum += e.Length) <= 256 << 20, "Uncompressed size");
+                var target = StagedPath(after, name);
+                Require((sum += e.Length) <= 256 << 20, "Uncompressed size");
                 byte[] b = Entry(e, 160 << 20);
-                next.Add(name, Hash(b)); Save(Path.Combine(after, name), b);
+                if (!next.TryAdd(name, Hash(b))) throw new InvalidDataException("Duplicate archive entry");
+                Save(target, b);
             }
             if (key == "app") Require(Files.All(next.ContainsKey), "Missing application files");
             else

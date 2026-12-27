@@ -58,6 +58,9 @@ var payload = Path.Combine(Root, "payload");
 var names = new[] { "LICENSE", "NOTICE.md", "README.md", "README.ru.md", "Tabbi-source.zip", "WebView2Loader.dll", "tabbi-cli.exe", "Tabbi.Service.exe", "Tabbi.exe", "licenses/sample.txt" };
 foreach (var name in names) { Save(Path.Combine(payload, name), [2]); Save(Path.Combine(Root, name), [1]); }
 Save(PathIn("settings.json"), [42]);
+Require(Updates.StagedPath(payload, "licenses/sample.txt") == Path.Combine(payload, "licenses", "sample.txt"), "Staged license");
+foreach (var entry in new[] { "../other.txt", "licenses/../Tabbi.exe", "C:/other.txt", "licenses/invalid:name.txt" })
+    Deny(() => Updates.StagedPath(payload, entry));
 var zip = Path.Combine(Root, "test.zip");
 ZipFile.CreateFromDirectory(payload, zip);
 Deny(() => Updates.Prepare(zip, new string('0', 64)));

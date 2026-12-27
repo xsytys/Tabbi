@@ -205,6 +205,8 @@ function render(){
  byId('head').innerHTML='<h1>'+t(route)+'</h1><div class="row">'+(isProfileRoute()?'<button class="pill hide-sm" data-act="go:profiles">'+esc(profile().name)+'</button>':'')+
  button('search','search','flat icon')+tool('detect','rescan')+'</div>';
  main.innerHTML=(statusData.safe?card('<strong>'+t('safe')+'</strong><small>'+t('safeHint')+'</small>'+button('restoreLast','previous','','undo',dirty)):'')+(statusData.locked?card(t('lockGame')):'')+(statusData.shortcut_error?card(t('keyBusy')):'')+({home,area,pen,filters,profiles,settings,diagnostics})[route]();
+ const comparison=byId('comparisonVersion');
+ if(comparison)comparison.textContent=stressBefore.version;
  actions();live();progress(0,0);
  if(focusArea&&(focusPath||focusAction)){
   const selector=focusPath?'[data-path="'+CSS.escape(focusPath)+'"]':'[data-act="'+CSS.escape(focusAction)+'"]';
