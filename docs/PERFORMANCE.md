@@ -1,16 +1,16 @@
 # Tabbi 1.0.1-beta.2 · Windows x64
 
-Five paired runs on one Windows 10 machine, alternating the previous local candidate (891bc4e) and the revised reader (80f0781). The benchmark uses a memory sink. Each case processes 1,048,576 reports in batches of 128. Times are nanoseconds per report, with medians across the five runs. The p99 value describes batch averages. It is not input-to-screen latency.
+Twelve paired runs on one Windows 10 machine, alternating the previous local candidate (891bc4e) and the revised reader (80f0781). The benchmark uses a memory sink. Each case processes 1,048,576 reports in batches of 128. Times are nanoseconds per report, with medians across all twelve runs. The p99 value describes batch averages. It is not input-to-screen latency.
 
 | Case | Mean before → after | p50 before → after | p99 before → after |
 | --- | ---: | ---: | ---: |
-| Absolute | 57.58 → 57.63 | 57.03 → 57.03 | 65.62 → 68.75 |
-| osu! | 55.69 → 55.44 | 55.47 → 55.47 | 68.75 → 63.28 |
-| Rotated | 57.65 → 57.53 | 57.03 → 57.03 | 65.62 → 75.00 |
-| Filter chain | 91.04 → 89.33 | 89.06 → 89.06 | 123.44 → 102.34 |
-| Native plugin | 88.64 → 89.24 | 88.28 → 88.28 | 101.56 → 102.34 |
+| Absolute | 57.76 → 57.75 | 57.03 → 57.03 | 65.62 → 72.66 |
+| osu! | 55.60 → 55.55 | 55.08 → 55.47 | 66.41 → 63.67 |
+| Rotated | 57.67 → 58.05 | 57.03 → 57.03 | 66.80 → 76.95 |
+| Filter chain | 89.44 → 89.96 | 88.28 → 89.06 | 106.64 → 102.73 |
+| Native plugin | 88.70 → 89.31 | 88.28 → 88.28 | 101.17 → 102.73 |
 
-All five cases had zero measured steady-state allocations and matching output counts and checksums. The medians are close. Tail results vary in both directions, including higher rotated p99. These samples do not establish an overall speedup or a bound on hardware jitter. Reproduce with `cargo bench --locked -p tabbi --bench input`.
+All five cases had zero measured steady-state allocations and matching output counts and checksums. The medians are close. Tail results vary in both directions, including higher rotated p99. The initial five pairs showed higher rotated p99. In the next seven pairs that percentile was 78.91 ns in both builds. A separate 180-second synthetic osu! soak processed 3,185,614,848 reports with matching checksums and zero measured loop allocations. These samples do not establish an overall speedup or a bound on hardware jitter. Reproduce with `cargo bench --locked -p tabbi --bench input`.
 
 ## Historical measurements
 
@@ -69,7 +69,7 @@ A separate three-round paired comparison against the archived 0.2.0 binary measu
 
 # Tabbi 0.2.0 performance
 
-Five paired runs per load level on the same Windows 10 Ryzen host as the 0.1.1 measurements below. Median per column, ns per report, 8,192 batches of 128, simulated CTL-472 motion with a checksum sink. Percentiles describe batch averages. Load uses eight CPU workers. Diagnostics are off in both versions. Background activity varied between sessions, so the baseline was measured again.
+Twelve paired runs per load level on the same Windows 10 Ryzen host as the 0.1.1 measurements below. Median per column, ns per report, 8,192 batches of 128, simulated CTL-472 motion with a checksum sink. Percentiles describe batch averages. Load uses eight CPU workers. Diagnostics are off in both versions. Background activity varied between sessions, so the baseline was measured again.
 
 | Case | Mean | p50 | p95 | p99 | p99.9 | SD |
 |---|---:|---:|---:|---:|---:|---:|

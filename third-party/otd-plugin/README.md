@@ -2,7 +2,7 @@
 
 # OpenTabletDriver
 
-English | [한국어](docs/README_KO.md) | [Español](docs/README_ES.md) | [Русский](docs/README_RU.md) | [简体中文](docs/README_CN.md) | [Français](docs/README_FR.md) | [Deutsch](docs/README_DE.md) | [Português-BR](docs/README_PTBR.md) | [Tiếng Việt](docs/README_VN.md)
+English | [한국어](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_KO.md) | [Español](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_ES.md) | [Русский](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_RU.md) | [简体中文](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_CN.md) | [Français](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_FR.md) | [Deutsch](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_DE.md) | [Português-BR](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_PTBR.md) | [Tiếng Việt](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/docs/README_VN.md)
 
 OpenTabletDriver is an open source, cross platform, user mode tablet driver. The goal of OpenTabletDriver is to be as cross platform as possible with the highest compatibility in an easily configurable graphical user interface.
 
@@ -63,7 +63,7 @@ there are official support for the following packaging formats:
 | Package Format | Command |
 | --- | --- |
 | Generic binary tarball (`.tar.gz`) | `./eng/bash/package.sh --package BinaryTarBall` |
-| [Simple binary package](./eng/bash/Simple/README-SimplePackage.md) (`.tar.gz`) | `./eng/bash/package.sh --package Simple` |
+| [Simple binary package](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/eng/bash/Simple/README-SimplePackage.md) (`.tar.gz`) | `./eng/bash/package.sh --package Simple` |
 | Debian package (`.deb`) | `./eng/bash/package.sh --package Debian` |
 | Red Hat package (`.rpm`) | `./eng/bash/package.sh --package RedHat` |
 | Generic package (for package maintainers) | `./eng/bash/package.sh --package Generic` |
@@ -150,7 +150,7 @@ As of [MacOS 11](https://developer.apple.com/documentation/macos-release-notes/m
 If you wish to contribute to OpenTabletDriver, check out the [issue
 tracker](https://github.com/OpenTabletDriver/OpenTabletDriver/issues). When
 creating pull requests, follow the guidelines outlined in our [contribution
-guidelines](CONTRIBUTING.md).
+guidelines](https://github.com/OpenTabletDriver/OpenTabletDriver/blob/e5f2eeff9813ef7d9fcf2580c3d7bc6f24317b3b/CONTRIBUTING.md).
 
 If you have any issues or suggestions, [open an issue
 ticket](https://github.com/OpenTabletDriver/OpenTabletDriver/issues/new/choose)
