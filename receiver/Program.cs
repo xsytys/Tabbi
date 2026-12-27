@@ -16,14 +16,19 @@ static DirectoryInfo Vault(string path)
     if (!dir.Exists)
     {
         var acl = new DirectorySecurity();
+        // A service or CI token can default to a group owner.
+        acl.SetOwner(sid);
         acl.SetAccessRuleProtection(true, false);
         acl.AddAccessRule(new FileSystemAccessRule(sid, FileSystemRights.FullControl,
             InheritanceFlags.ContainerInherit | InheritanceFlags.ObjectInherit, PropagationFlags.None, AccessControlType.Allow));
         dir.Create(acl);
     }
     var permissions = dir.GetAccessControl();
-    if (!sid.Equals(permissions.GetOwner(typeof(SecurityIdentifier))) || !permissions.AreAccessRulesProtected || permissions.GetAccessRules(true, true, typeof(SecurityIdentifier))
-        .Cast<FileSystemAccessRule>().Any(rule => !sid.Equals(rule.IdentityReference)))
+    if (!sid.Equals(permissions.GetOwner(typeof(SecurityIdentifier))))
+        throw new IOException("Report directory owner must be the receiver identity");
+    var rules = permissions.GetAccessRules(true, true, typeof(SecurityIdentifier));
+    if (!permissions.AreAccessRulesProtected || rules.Count == 0 ||
+        rules.Cast<FileSystemAccessRule>().Any(rule => !sid.Equals(rule.IdentityReference)))
         throw new IOException("Use a new private report directory");
     return dir;
 }
@@ -51,7 +56,16 @@ if (args is ["--self-test"])
         throw new Exception("Receiver test failed");
     var file = Vault(dir.FullName).EnumerateFiles().Single();
     if (file.Length != 512) throw new Exception("Storage length");
-    file.Delete(); dir.Delete();
+    file.Delete();
+    var inherited = dir.CreateSubdirectory("inherited");
+    try
+    {
+        Vault(inherited.FullName);
+        throw new Exception("Inherited directory accepted");
+    }
+    catch (IOException) { }
+    inherited.Delete();
+    dir.Delete();
     Console.WriteLine("Private receiver write and access controls passed without network");
     return;
 }
