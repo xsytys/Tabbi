@@ -10,7 +10,7 @@ Tabbi ist ein unabhängiger, in Rust geschriebener Open-Source-Treiber für Graf
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Versionshinweise](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Tabletts](../../COMPATIBILITY.md) · [Getestete OTD-Plugins](../../PLUGIN_COMPATIBILITY.md)
+[Tabletts](../../COMPATIBILITY.md) · [Getestete OTD-Plugins](../../PLUGIN_COMPATIBILITY.md) · [Datenschutz](../../PRIVACY.md)
 
 ## So findest du die passenden Einstellungen
 

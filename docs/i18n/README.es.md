@@ -10,7 +10,7 @@ Tabbi es un controlador independiente y de código abierto para tabletas gráfic
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Notas de la versión](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Tabletas compatibles](../../COMPATIBILITY.md) · [Pruebas de complementos OTD](../../PLUGIN_COMPATIBILITY.md)
+[Tabletas compatibles](../../COMPATIBILITY.md) · [Pruebas de complementos OTD](../../PLUGIN_COMPATIBILITY.md) · [Privacidad](../../PRIVACY.md)
 
 ## Ajusta la tableta a tu forma de trabajar
 

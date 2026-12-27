@@ -14,7 +14,7 @@ Tabbi is an independent, open-source driver for pen tablets, written in Rust. Yo
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Release notes](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md)
+[Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md) · [Privacy](PRIVACY.md)
 
 ## One tablet, different ways to use it
 
@@ -60,7 +60,7 @@ The full source, guides and upstream code are included in `Tabbi-source.zip`.
 
 ## Updates and removal
 
-Choose **Beta** in Settings and save to receive previews. **Stable** is the default. Review the release notes, download the Tabbi package, pause output and confirm installation. See [updates and recovery](docs/UPDATING.md).
+Choose **Beta** in Settings and save to receive previews. **Stable** is the default. Until the first stable release, that channel has no update file. Review the release notes, download the Tabbi package, pause output and confirm installation. See [updates and recovery](docs/UPDATING.md).
 
 Back up your profiles and exit from the tray. To remove Setup, open **Settings → Apps** in Windows and uninstall Tabbi. For Portable, first disable any startup entry in Tabbi, save the `data` directory elsewhere and remove the extracted folder.
 

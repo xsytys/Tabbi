@@ -28,7 +28,7 @@ async function run(){
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text())});
   await page.evaluate(()=>{
    const p={name:'Desktop',app:'',device:'',mode:'absolute',monitor:'',tablet:{w:0,h:0,x:0,y:0},display:{w:0,h:0,x:0,y:0},rotation:0,lock_aspect:false,limit:false,sensitivity_x:10,sensitivity_y:10,reset_ms:100,threshold:1,curve:[0,.25,.5,.75,1],tip:'left',buttons:['right','middle'],aux:[],filters:[]};
-   const fixture={running:true,version:'1.0.1-beta.1',revision:1,devices:[],hid_count:12,models:361,logs:[],startup:false,monitors:[{x:0,y:0,w:1920,h:1080,name:'DISPLAY1',primary:true},{x:-1280,y:0,w:1280,h:720,name:'DISPLAY2',primary:false}],config:{language:'auto',theme:'system',advanced:false,auto_profile:false,active:p.name,enabled:false,welcome:true,favorites:[],profiles:[p]}};
+   const fixture={running:true,version:'1.0.1-beta.1',revision:1,devices:[],hid_count:12,models:361,logs:[],startup:false,monitors:[{x:0,y:0,w:1920,h:1080,name:'DISPLAY1',primary:true},{x:-1280,y:0,w:1280,h:720,name:'DISPLAY2',primary:false}],config:{language:'auto',theme:'system',advanced:false,auto_profile:false,updates:{repo:'local/example',beta:false,auto:true,sync:true,notifications:true},active:p.name,enabled:false,welcome:true,favorites:[],profiles:[p]}};
    window.fixture=fixture;
    let callback;
    window.commands=[];
@@ -48,11 +48,11 @@ async function run(){
         op==='fetch'?{downloaded:'app'}:op==='apply'?{restarting:true}:
         op==='stress'?{case:'test',version:'1.0.0',batch:128,reports:524288,digest:'abc',mean:50,p50:49,p95:55,p99:60,max:100}:
         op==='inspect'?[{name:'Example',type:'Sample.Filter',kind:'filter',properties:[{name:'K',value:1,type:'Single'}]}]:
-        {catalog:[{Name:'HawkuFilters',Owner:'OTD',SHA256:id,PluginVersion:'1.0',SupportedDriverVersion:'0.6.1',Eligible:true},{Name:'Legacy',Owner:'Legacy',SHA256:'B'.repeat(64),PluginVersion:'1.0',SupportedDriverVersion:'1.0.0',Eligible:false}],installed:[{name:'Offline',id,refs:['0.6.1'],eligible:true,intact:true,approved:op==='trust'}]};
+        {fallback:op==='packages',catalog:[{Name:'HawkuFilters',Owner:'OTD',SHA256:id,PluginVersion:'1.0',SupportedDriverVersion:'0.6.1',Eligible:true},{Name:'Legacy',Owner:'Legacy',SHA256:'B'.repeat(64),PluginVersion:'1.0',SupportedDriverVersion:'1.0.0',Eligible:false}],installed:[{name:'Offline',id,refs:['0.6.1'],eligible:true,intact:true,approved:op==='trust'}]};
       setTimeout(()=>callback({data:{cmd,op,ok:true,data}}),1);return
      }
      if(cmd==='safe-mode'||cmd==='previous'){fixture.safe=cmd==='safe-mode';fixture.config.enabled=false;fixture.revision++}
-     if(cmd==='preview-import'){setTimeout(()=>callback({data:{cmd,ok:true,data:{count:1,skipped:['<img id=unsafe>']}}}),1);return}
+     if(cmd==='preview-import'){setTimeout(()=>callback({data:{cmd,ok:true,data:{count:1,revision:fixture.revision,skipped:['<img id=unsafe>']}}}),1);return}
      const data=cmd==='conflicts'?[]:cmd==='validate-profile'?request.profile:cmd==='analyze'?request.action==='stop'?true:{...structuredClone(window.testMeasurement),finished:request.action==='finish'}:structuredClone(fixture);
      if(cmd==='status'&&request.revision===data.revision)delete data.config;
      setTimeout(()=>callback({data:{cmd,ok:true,data}}),1);
@@ -74,8 +74,16 @@ async function run(){
   const violation=errors.findIndex(e=>e.includes('script-src')&&e.includes('inline'));
   if(violation>=0)errors.splice(violation,1);
   await screenshot('wizard');
-  await click('wizard:2');await click('wizard:3');await click('finish');
-  await page.waitForFunction(()=>!document.querySelector('#shell').inert);
+  await click('wizard:2');await click('wizard:3');
+  await page.evaluate(()=>{
+   automatic=['sync'];automaticCheck();
+   if(commands.some(c=>c.auto))throw Error('Network before first setup');
+   automatic=[];
+  });
+  for(const key of ['auto','sync'])await page.locator('dialog input[data-path="updates.'+key+'"]').uncheck();
+  await click('finish');
+  await page.waitForFunction(()=>!document.querySelector('#shell').inert&&!baseline.welcome);
+  assert.equal(await page.evaluate(()=>fixture.config.updates.auto||fixture.config.updates.sync),false);
   if(process.argv.includes('--screens')){
    await page.waitForSelector('#toast',{state:'hidden',timeout:8000});
    for(const lang of ['en','ru']){
@@ -90,6 +98,7 @@ async function run(){
   await click('go:settings');await field('level').selectOption('advanced');
   await click('go:filters');await click('dllManager');
   await page.waitForSelector('#dllSearch');
+  assert.ok(await page.evaluate(()=>byId('dllList').textContent.includes(t('catalogFallback'))));
   await page.locator('#dllSearch').fill('legacy');
   assert.equal(await page.locator('#dllRemote option').count(),1);
   assert.equal(await page.locator('[data-act=dllInstall]').isDisabled(),true);
@@ -112,7 +121,8 @@ async function run(){
   await click('go:profiles');
   await page.locator('#file').setInputFiles({name:'settings.json',mimeType:'application/json',buffer:Buffer.from('{"Profiles":[]}')});
   await page.waitForSelector('dialog[open] [data-act=confirm]');assert.equal(await page.locator('#unsafe').count(),0);
-  await click('close');
+  await click('confirm');
+  await page.waitForFunction(()=>!busy&&commands.some(c=>c.cmd==='import'&&c.revision===fixture.revision));
   await click('go:settings');
   await page.evaluate(()=>{hasPublisher=true;config.updates.repo='local/example';render()});
   await page.evaluate(()=>{
@@ -141,6 +151,27 @@ async function run(){
   await click('checkUpdates');await page.waitForSelector('[data-act="getPack:host"]');assert.equal(await page.locator('#unsafe').count(),0);await click('getPack:app');await click('applyPack:app');
   assert.equal(await page.evaluate(()=>commands.some(c=>c.op==='apply')),false);
   await click('confirmed');await page.waitForFunction(()=>commands.some(c=>c.op==='apply'&&c.confirm)&&!serviceBusy);
+  await page.evaluate(()=>{
+   const v={repo:'local/example',channel:'stable',version:'1.0.2',available:['app'],notes:''};
+   const u=baseline.updates;u.repo=v.repo;u.beta=false;
+   backgroundTask=true;handleService('check',true,v);
+   if(!releaseInfo)throw Error('Valid release dropped');
+   u.beta=true;accept({config:baseline,revision});
+   if(releaseInfo||!byId('updateNotice').hidden)throw Error('Stale channel');
+   handleService('check',true,v);
+   if(releaseInfo)throw Error('Late response from old channel');
+   u.beta=false;accept({config:baseline,revision});
+   handleService('check',false,null,'Channel manifest not found');
+   if(serviceError)throw Error('Background error leaked');
+   backgroundTask=false;handleService('check',false,null,'Channel manifest not found');
+   if(serviceError!==t('noChannel'))throw Error('Missing channel');
+   serviceError='';handleService('apply',true,{installed:'locales'});
+   if(serviceNotice!==t('dataUpdated')||!commands.some(c=>c.cmd==='status'&&c.revision===null))throw Error('Live pack refresh');
+   handleService('apply',true,{installed:'catalog'});
+   if(serviceNotice!==t('restartCatalog'))throw Error('Missing restart hint');
+   handleService('apply',false,null,'IPC busy');
+   if(busy||serviceBusy||byId('shell').inert)throw Error('Locked after failure');
+  });
   await click('safeNow');await click('confirmed');await page.waitForFunction(()=>statusData.safe&&!busy);
   await click('restoreLast');await click('confirmed');await page.waitForFunction(()=>!statusData.safe&&!busy);
   await click('go:home');
@@ -156,12 +187,12 @@ async function run(){
   });
   await click('detect');await page.waitForSelector('#view-tablet .corner');
   await page.waitForFunction(()=>!busy&&statusData.devices.length===1);
-  const corner=await page.locator('#view-tablet .corner').evaluate(el=>{
-   const {x,y,width,height}=el.getBoundingClientRect();return {x,y,width,height}
-  });
-  await page.mouse.move(corner.x+corner.width/2,corner.y+corner.height/2);
-  await page.mouse.down();await page.mouse.move(corner.x-60,corner.y-25);await page.mouse.up();
-  assert.ok(+await field('p.tablet.w').inputValue()<152);
+  const handle=page.locator('#view-tablet .corner');
+  await handle.hover();
+  const corner=await handle.boundingBox();
+  await page.mouse.down();await page.mouse.move(corner.x-60,corner.y-25,{steps:4});await page.mouse.up();
+  await page.waitForFunction(()=>!drag&&dirty&&profile().tablet.w>0&&profile().tablet.w<152);
+  assert.equal(+await field('p.tablet.w').inputValue(),await page.evaluate(()=>+precise(profile().tablet.w)));
   await click('raw');await page.locator('#rawUnits').selectOption('pct');await page.locator('#raw-X2').fill('50');
   await page.locator('#raw-X1').fill('0');await click('convert');assert.equal(await field('p.tablet.w').inputValue(),'76');await click('undo');
   await click('raw');await page.locator('#raw-X2').fill('12000');await click('convert');
@@ -339,8 +370,10 @@ async function run(){
        if(el.scrollWidth>el.clientWidth+1)throw Error([code,innerWidth,route,el.className,el.scrollWidth,el.clientWidth].join(' '));
       }
      }
-     wizard(1);
-     if(modal.scrollWidth>modal.clientWidth+1)throw Error('Wizard overflow '+code);
+     for(const step of [1,2,3]){
+      wizard(step);
+      if(modal.scrollWidth>modal.clientWidth+1)throw Error('Wizard overflow '+code+' '+step);
+     }
      modal.close();
     },code);
    }

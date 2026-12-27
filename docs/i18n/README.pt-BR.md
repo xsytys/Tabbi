@@ -10,7 +10,7 @@ Tabbi é um driver independente e de código aberto para mesas digitalizadoras, 
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Notas da versão](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Mesas digitalizadoras](../../COMPATIBILITY.md) · [Plugins do OTD testados](../../PLUGIN_COMPATIBILITY.md)
+[Mesas digitalizadoras](../../COMPATIBILITY.md) · [Plugins do OTD testados](../../PLUGIN_COMPATIBILITY.md) · [Privacidade](../../PRIVACY.md)
 
 ## Ajustes para o dia a dia
 

@@ -664,15 +664,17 @@ impl Daemon {
                 .iter()
                 .find(|a| a.found.aux && a.found.model == w.found.model)
             {
-                let aux = a.status(&self.models[a.found.model]);
-                d["aux"] = aux["aux"].clone();
-                if aux["error"] != "" {
-                    d["error"] = aux["error"].clone()
+                // An auxiliary interface contributes only its buttons and error.
+                d["aux"] = json!(a.stats.preview.aux.load(Ordering::Acquire));
+                let sample = a.stats.sample.lock().unwrap_or_else(|e| e.into_inner());
+                if !sample.error.is_empty() {
+                    d["error"] = Value::String(sample.error.clone());
                 }
             }
             devices.push(d);
         }
-        let mut data = json!({"safe":self.safe,"version":env!("CARGO_PKG_VERSION"),"revision":self.revision,"running":true,"locked":self.locked(),"hotkeys":self.config.hotkeys,"startup":self.startup,"devices":devices,"monitors":self.monitors,"hid_count":self.paths.len(),"models":self.models.len(),"logs":self.logs.recent,"log_dropped":self.logs.count()});
+        let mut data = json!({"safe":self.safe,"version":env!("CARGO_PKG_VERSION"),"revision":self.revision,"running":true,"locked":self.locked(),"hotkeys":self.config.hotkeys,"startup":self.startup,"monitors":self.monitors,"hid_count":self.paths.len(),"models":self.models.len(),"logs":self.logs.recent,"log_dropped":self.logs.count()});
+        data["devices"] = Value::Array(devices);
         if include_config {
             data["config"] = json!(self.config);
         }
@@ -750,6 +752,11 @@ impl Daemon {
         {
             return Err("Game locked".into());
         }
+        if matches!(cmd, "save" | "previous" | "restore" | "import")
+            && q["revision"].as_u64() != Some(self.revision)
+        {
+            return Err("Revision conflict".into());
+        }
         match cmd {
             "safe-mode" => {
                 let mut c = self.config.clone();
@@ -758,9 +765,6 @@ impl Daemon {
                 self.safe = true;
             }
             "previous" => {
-                if q["revision"].as_u64() != Some(self.revision) {
-                    return Err("Revision conflict".into());
-                }
                 self.save(Config::previous(&self.dir)?)?;
                 self.safe = false;
             }
@@ -779,7 +783,9 @@ impl Daemon {
             "preview-import" => {
                 let (config, skipped) =
                     crate::migration::preview(q["text"].as_str().ok_or("text")?)?;
-                return Ok(json!({"count":config.profiles.len(),"skipped":skipped}));
+                return Ok(
+                    json!({"count":config.profiles.len(),"skipped":skipped,"revision":self.revision}),
+                );
             }
             "validate-profile" => {
                 let mut p: Profile =
@@ -796,15 +802,10 @@ impl Daemon {
                 return Ok(json!(p));
             }
             "history" => return Ok(json!(Config::history(&self.dir))),
-            "restore" => {
-                if q["revision"].as_u64() != Some(self.revision) {
-                    return Err("Revision conflict".into());
-                }
-                self.save(Config::restore(
-                    &self.dir,
-                    q["id"].as_u64().ok_or("history")?,
-                )?)?
-            }
+            "restore" => self.save(Config::restore(
+                &self.dir,
+                q["id"].as_u64().ok_or("history")?,
+            )?)?,
             "conflicts" => return Ok(json!(platform::conflicts()?)),
             "analyze" => {
                 let action = q["action"].as_str().ok_or("action")?;
@@ -851,9 +852,6 @@ impl Daemon {
             "status" => {}
             "detect" => self.refresh(true)?,
             "save" => {
-                if q["revision"].as_u64() != Some(self.revision) {
-                    return Err("Revision conflict".into());
-                }
                 self.save(serde_json::from_value(q["config"].clone()).map_err(|e| e.to_string())?)?
             }
             "profile" => {
@@ -1058,6 +1056,47 @@ mod tests {
             safe: false,
         }
     }
+    fn offline_worker(d: &Daemon, stats: Arc<Stats>) -> Worker {
+        Worker {
+            found: d.found[0].clone(),
+            profile: d.config.profiles[0].clone(),
+            enabled: false,
+            can_retry: false,
+            stats,
+            stop: Arc::new(hid::Stop::new().unwrap()),
+            thread: None,
+            discard_capture_at: None,
+            last: 42,
+            hz: 123.,
+        }
+    }
+    #[test]
+    fn status_combines_pen_and_auxiliary_worker() {
+        let mut d = offline();
+        d.workers.push(offline_worker(&d, Arc::default()));
+        let mut aux = offline_worker(&d, Arc::default());
+        aux.found.aux = true;
+        aux.stats.preview.publish(1, Pen::default(), 42);
+        aux.stats.sample.lock().unwrap().error = "aux disconnected".into();
+        d.workers.push(aux);
+        let status = d.status(false);
+        let list = status["devices"].as_array().unwrap();
+        assert_eq!(list.len(), 1);
+        assert_eq!(list[0]["aux"], 42);
+        assert_eq!(list[0]["error"], "aux disconnected");
+        assert_eq!(list[0]["profile"], "Desktop");
+        if std::env::var_os("TABBI_STATUS_BENCH").is_some() {
+            let start = Instant::now();
+            for _ in 0..50_000 {
+                std::hint::black_box(d.status(false));
+            }
+            println!(
+                "status_ns={} bytes={}",
+                start.elapsed().as_nanos() / 50_000,
+                status.to_string().len()
+            );
+        }
+    }
     #[test]
     fn poll_requires_same_revision_and_conflicts_do_not_write() {
         let mut d = offline();
@@ -1067,28 +1106,21 @@ mod tests {
         assert!(d.handle(same.clone()).unwrap().get("config").is_none());
         d.revision += 1;
         assert_eq!(d.handle(same).unwrap()["config"], full["config"]);
-        assert_eq!(
-            d.handle(json!({"cmd":"save","revision":full["revision"]}))
-                .unwrap_err(),
-            "Revision conflict"
-        );
+        for cmd in ["save", "restore", "previous", "import"] {
+            for revision in [Value::Null, full["revision"].clone()] {
+                assert_eq!(
+                    d.handle(json!({"cmd":cmd,"revision":revision}))
+                        .unwrap_err(),
+                    "Revision conflict"
+                );
+            }
+        }
     }
     #[test]
     fn preserve_reader_on_unrelated_changes_and_retire_on_disconnect() {
         let mut d = offline();
         let stats = Arc::new(Stats::default());
-        let worker = Worker {
-            found: d.found[0].clone(),
-            profile: d.config.profiles[0].clone(),
-            enabled: false,
-            can_retry: false,
-            stats: stats.clone(),
-            stop: Arc::new(hid::Stop::new().unwrap()),
-            thread: None,
-            discard_capture_at: None,
-            last: 42,
-            hz: 123.,
-        };
+        let worker = offline_worker(&d, stats.clone());
         assert!(worker.finished());
         assert!(!worker.matches(&d.found[0], &worker.profile, true));
         assert!(!worker.matches(&d.found[0], &Profile::osu(), false));

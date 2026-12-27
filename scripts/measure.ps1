@@ -2,7 +2,8 @@ param(
  [ValidateRange(1,3600)][int]$Seconds=15,
  [ValidateRange(1,100)][int]$Iterations=20,
  [string]$Binary='target/release/tabbi-cli.exe',
- [ValidateRange(0,100000)][int]$Polls=0
+ [ValidateRange(0,100000)][int]$Polls=0,
+ [string]$PollBinary='target/release/examples/poll.exe'
 )
 $ErrorActionPreference='Stop'
 Set-Location (Split-Path $PSScriptRoot)
@@ -11,7 +12,7 @@ New-Item $dir -ItemType Directory | Out-Null
 New-Item "$dir\portable.flag" -ItemType File | Out-Null
 $exe=Join-Path $dir tabbi-cli.exe
 Copy-Item $Binary $exe
-if($Polls){Copy-Item target/release/examples/poll.exe $dir}
+if($Polls){Copy-Item -LiteralPath $PollBinary -Destination (Join-Path $dir poll.exe)}
 $times=for($i=0;$i -lt $Iterations;$i++){
   $sw=[Diagnostics.Stopwatch]::StartNew()
   $app=Start-Process -WindowStyle Hidden $exe -ArgumentList daemon -PassThru

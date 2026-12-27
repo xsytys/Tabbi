@@ -1,7 +1,8 @@
 name: Windows x64
 on:
   push:
-    branches: ['**']
+    # Dependabot branches are verified on pull_request.
+    branches-ignore: ['dependabot/**']
     tags: ['v*']
   pull_request:
   workflow_dispatch:

@@ -15,6 +15,19 @@ pub fn wide(s: &str) -> Vec<u16> {
 pub fn error() -> String {
     std::io::Error::last_os_error().to_string()
 }
+/// Bound user-controlled input on the same handle used for the read.
+pub fn read_limited(path: impl AsRef<std::path::Path>, limit: usize) -> Result<Vec<u8>> {
+    use std::io::Read;
+    let file = std::fs::File::open(path).map_err(|e| e.to_string())?;
+    let mut bytes = Vec::new();
+    file.take((limit as u64).saturating_add(1))
+        .read_to_end(&mut bytes)
+        .map_err(|e| e.to_string())?;
+    if bytes.len() > limit {
+        return Err(format!("File exceeds {limit} bytes"));
+    }
+    Ok(bytes)
+}
 pub fn data_dir() -> std::path::PathBuf {
     let root = std::env::current_exe()
         .expect("exe")

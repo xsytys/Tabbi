@@ -10,7 +10,7 @@ Tabbi là trình điều khiển bảng vẽ mã nguồn mở, được viết b
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Ghi chú phát hành](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Các mẫu bảng vẽ](../../COMPATIBILITY.md) · [Kết quả thử tiện ích OTD](../../PLUGIN_COMPATIBILITY.md)
+[Các mẫu bảng vẽ](../../COMPATIBILITY.md) · [Kết quả thử tiện ích OTD](../../PLUGIN_COMPATIBILITY.md) · [Quyền riêng tư](../../PRIVACY.md)
 
 ## Điều chỉnh theo nhu cầu
 

@@ -16,6 +16,10 @@ internal static class Packages
     {
         Require(Regex.IsMatch(id, @"\A[A-F0-9]{64}\z"), "Package ID"); return Local(Path.Combine(Folder, id));
     }
+    static bool Valid(Package? row) =>
+        row is { CompressionFormat: "zip", Name.Length: > 0 and <= 160, SHA256.Length: 64, DownloadUrl.Length: > 0 }
+        && row.SHA256.All(char.IsAsciiHexDigit) && row.DownloadUrl.StartsWith("https://github.com/", StringComparison.Ordinal)
+        && Version.TryParse(row.PluginVersion, out _);
     internal static Package[] Index(byte[] bytes)
     {
         using var z = new ZipArchive(new MemoryStream(bytes));
@@ -24,24 +28,52 @@ internal static class Packages
         foreach (var e in z.Entries.Where(x => x.FullName.Contains("/Repository/") && x.Name.EndsWith(".json")))
         {
             var m = JsonSerializer.Deserialize<Package>(Entry(e, 65536))!;
-            if (m.CompressionFormat == "zip" && m.Name.Length <= 160 && Regex.IsMatch(m.SHA256, @"\A[0-9A-Fa-f]{64}\z")
-                && m.DownloadUrl.StartsWith("https://github.com/", StringComparison.Ordinal)
-                && Version.TryParse(m.PluginVersion, out _)) rows.Add(m);
+            if (Valid(m)) rows.Add(m);
         }
         Require(rows.Count is > 0 and <= 512, "Empty or oversized plugin catalog");
         return rows.OrderBy(x => x.Name).ThenByDescending(x => Version.Parse(x.PluginVersion)).ToArray();
     }
-    internal static void ReplaceIndex(byte[] bytes)
+    static Package[] ParseRegistry(byte[] bytes)
     {
         var rows = JsonSerializer.Deserialize<Package[]>(bytes);
-        Require(rows is { Length: > 0 and <= 512 } && rows.All(m => m.CompressionFormat == "zip" &&
-            Regex.IsMatch(m.SHA256, @"\A[0-9A-Fa-f]{64}\z") && m.DownloadUrl.StartsWith("https://github.com/", StringComparison.Ordinal)
-            && m.Name.Length <= 160 && Version.TryParse(m.PluginVersion, out _)), "Invalid registry");
-        if (File.Exists(Catalog)) Save(Catalog + ".bak", Read(Catalog));
+        Require(rows is { Length: > 0 and <= 512 } && rows.All(Valid), "Invalid registry");
+        return rows!;
+    }
+    static Package[]? Cached(string path, out byte[]? validBytes)
+    {
+        validBytes = null;
+        if (!File.Exists(path)) return null;
+        try
+        {
+            var bytes = Read(path);
+            var rows = ParseRegistry(bytes);
+            validBytes = bytes;
+            return rows;
+        }
+        catch (Exception e) when (e is JsonException or InvalidDataException or IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+    internal static void ReplaceIndex(byte[] bytes)
+    {
+        Require(bytes.Length <= 1 << 20, "Catalog size");
+        ParseRegistry(bytes);
+        Cached(Catalog, out var previous);
+        if (previous != null) Save(Catalog + ".bak", previous);
         Save(Catalog, bytes);
     }
-    static Package[] Registry() => File.Exists(Catalog) ? JsonSerializer.Deserialize<Package[]>(Read(Catalog))! :
-        JsonSerializer.Deserialize<Package[]>(typeof(Packages).Assembly.GetManifestResourceStream("official.json")!)!;
+    static Package[] Registry(out bool fallback)
+    {
+        var current = Cached(Catalog, out _);
+        fallback = false;
+        if (current != null) return current;
+        var backup = Catalog + ".bak";
+        fallback = File.Exists(Catalog) || File.Exists(backup);
+        if (Cached(backup, out _) is { } saved) return saved;
+        using var snapshot = typeof(Packages).Assembly.GetManifestResourceStream("official.json")!;
+        return JsonSerializer.Deserialize<Package[]>(snapshot)!;
+    }
     // Inspection uses PE metadata. Never execute a module initializer while browsing.
     internal static Dictionary<string, byte[]> Libraries(byte[] bytes, bool raw, Dictionary<string, byte[]>? native = null)
     {
@@ -138,13 +170,15 @@ internal static class Packages
             try
             {
                 var info = JsonFile(Path.Combine(Location(id), "info.json"));
+                info["id"] = id;
                 info["approved"] = Approved(id);
                 info["intact"] = HashFile(Path.Combine(folder, "plugin.bin")) == id;
                 installed.Add(info);
             }
             catch (Exception e) { installed.Add(new { id, error = e.Message }); }
         }
-        return new { installed, api = Api.ToString(), catalog = Registry() };
+        var catalog = Registry(out bool fallback);
+        return new { installed, api = Api.ToString(), catalog, fallback };
     }
     static string OtdRoot => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "OpenTabletDriver");
     static byte[] Pack(string folder)
@@ -171,7 +205,7 @@ internal static class Packages
         if (op == "sync")
         {
             var entries = Index(await Download("https://codeload.github.com/OpenTabletDriver/Plugin-Repository/zip/HEAD", 4 << 20));
-            Write(Catalog, entries); return List();
+            ReplaceIndex(JsonSerializer.SerializeToUtf8Bytes(entries)); return List();
         }
         if (op == "otd-settings")
         {
@@ -186,7 +220,8 @@ internal static class Packages
         }
         if (op == "install")
         {
-            var m = Registry().First(x => x.SHA256.Equals(id, StringComparison.OrdinalIgnoreCase));
+            var m = Registry(out _).FirstOrDefault(x => x.SHA256.Equals(id, StringComparison.OrdinalIgnoreCase))
+                ?? throw new InvalidDataException("Catalog changed");
             Require(m.Eligible, "OTD version range");
             var b = await Download(m.DownloadUrl, 64 << 20, m.SHA256);
             Store(b, false, m.Name, m.PluginVersion, true);

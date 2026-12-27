@@ -10,7 +10,7 @@ Tabbi 是一款用 Rust 编写的独立开源数位板驱动。如果你玩 osu!
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [发行说明](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[数位板支持情况](../../COMPATIBILITY.md) · [OTD 插件测试结果](../../PLUGIN_COMPATIBILITY.md)
+[数位板支持情况](../../COMPATIBILITY.md) · [OTD 插件测试结果](../../PLUGIN_COMPATIBILITY.md) · [隐私](../../PRIVACY.md)
 
 ## 按用途调整设置
 

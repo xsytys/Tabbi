@@ -102,6 +102,17 @@ foreach (var failure in new Exception[] { new HttpRequestException("offline"), n
     catch (Exception e) when (e == failure) { }
     Require(!File.Exists(PathIn("updates/notice.json")), "Failed check changed cache");
 }
+try
+{
+    await Updates.Handle(request, (_, _, _) => Task.FromException<byte[]>(new HttpRequestException("missing", null, System.Net.HttpStatusCode.NotFound)));
+    throw new Exception("Missing release accepted");
+}
+catch (InvalidDataException e) when (e.Message == "Channel manifest not found") { }
+Require(!File.Exists(PathIn("updates/notice.json")), "Missing channel poisoned cache");
+Save(PathIn("updates/stable.skip"), new byte[1024]);
+Save(PathIn("updates/locales.revision"), new byte[1024]);
+Deny(() => Updates.Handle(request, Fetch).GetAwaiter().GetResult());
+File.Delete(PathIn("updates/locales.revision"));
 Write(PathIn("github-retry"), DateTimeOffset.UtcNow.ToUnixTimeSeconds() + 60);
 Deny(() => Download("https://example.invalid", 16).GetAwaiter().GetResult());
 File.Delete(PathIn("github-retry"));
@@ -116,6 +127,9 @@ Require(notice["available"]![0]!.GetValue<string>() == "locales" && notice["size
 request["op"] = "skip-version";
 request["version"] = "1.0.1";
 request["confirm"] = true;
+request["repo"] = "other/project";
+Deny(() => Updates.Handle(request).GetAwaiter().GetResult());
+request["repo"] = "local/project";
 await Updates.Handle(request);
 request["op"] = "check";
 Require(JsonSerializer.SerializeToNode(await Updates.Handle(request, Fetch))!["skipped"]!.GetValue<bool>(), "Skipped version");
@@ -219,6 +233,24 @@ await Packages.Handle(new JsonObject { ["op"] = "uninstall", ["confirm"] = true,
 Require(!Directory.Exists(Packages.Location(id)), "Uninstall");
 var catalog = JsonSerializer.SerializeToNode(await Packages.Handle(new JsonObject { ["op"] = "packages" }))!;
 Require(catalog["catalog"]!.AsArray().Count == 105, "Offline OTD snapshot");
+var cacheFile = PathIn("otd/catalog.json");
+var single = JsonSerializer.SerializeToUtf8Bytes(new[] { catalog["catalog"]![0] });
+Packages.ReplaceIndex(single);
+Packages.ReplaceIndex(JsonSerializer.SerializeToUtf8Bytes(catalog["catalog"]));
+Deny(() => Packages.ReplaceIndex("[null]"u8.ToArray()));
+foreach (var bad in new[] { "["u8.ToArray(), "[null]"u8.ToArray(), "[{}]"u8.ToArray(), new byte[(1 << 20) + 1] })
+{
+    Save(cacheFile, bad);
+    var result = JsonSerializer.SerializeToNode(await Packages.Handle(new JsonObject { ["op"] = "packages" }))!;
+    Require(result["fallback"]!.GetValue<bool>() && result["catalog"]!.AsArray().Count == 1, "Last valid catalog");
+}
+Save(cacheFile + ".bak", "null"u8.ToArray());
+var embedded = JsonSerializer.SerializeToNode(await Packages.Handle(new JsonObject { ["op"] = "packages" }))!;
+Require(embedded["fallback"]!.GetValue<bool>() && embedded["catalog"]!.AsArray().Count == 105, "Fallback to embedded catalog");
+Packages.ReplaceIndex(single);
+var repaired = JsonSerializer.SerializeToNode(await Packages.Handle(new JsonObject { ["op"] = "packages" }))!;
+Require(!repaired["fallback"]!.GetValue<bool>() && repaired["catalog"]!.AsArray().Count == 1, "Catalog repair");
+Console.WriteLine("Catalog validation, backup, offline fallback and repair passed");
 Console.WriteLine("Trust, binding, tool, property, output, lifecycle, revocation and mutation passed");
 
 public static class Track

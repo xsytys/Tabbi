@@ -590,8 +590,9 @@ impl Config {
         let write = || -> std::io::Result<()> {
             fs::create_dir_all(dir)?;
             let dest = dir.join("settings.json");
-            if read(&dest).is_ok() {
-                let previous = fs::read(&dest)?;
+            if let Ok(previous) = crate::read_limited(&dest, 1 << 20)
+                && decode_settings(&previous).is_ok()
+            {
                 replace_file(&dir.join("settings.bak"), &previous)?;
                 // Optional snapshots must never prevent an emergency pause.
                 let folder = dir.join("history");
@@ -640,11 +641,10 @@ impl Config {
     }
 }
 fn read(path: &Path) -> Result<Config> {
-    if fs::metadata(path).map_err(|e| e.to_string())?.len() > 1024 * 1024 {
-        return Err("1 MiB".into());
-    }
-    let buf = fs::read(path).map_err(|e| e.to_string())?;
-    let mut stored: Value = serde_json::from_slice(&buf).map_err(|e| e.to_string())?;
+    decode_settings(&crate::read_limited(path, 1 << 20)?)
+}
+fn decode_settings(buf: &[u8]) -> Result<Config> {
+    let mut stored: Value = serde_json::from_slice(buf).map_err(|e| e.to_string())?;
     let mut locked = false;
     for p in stored["profiles"].as_array_mut().ok_or("profiles")? {
         if let Some(encoded) = p.get("extensions_dpapi") {

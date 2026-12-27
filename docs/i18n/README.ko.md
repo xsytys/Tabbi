@@ -10,7 +10,7 @@ Tabbi는 Rust로 개발한 오픈 소스 펜 태블릿 드라이버입니다. os
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [릴리스 노트](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[태블릿 지원 현황](../../COMPATIBILITY.md) · [OTD 플러그인 테스트 결과](../../PLUGIN_COMPATIBILITY.md)
+[태블릿 지원 현황](../../COMPATIBILITY.md) · [OTD 플러그인 테스트 결과](../../PLUGIN_COMPATIBILITY.md) · [개인정보 보호](../../PRIVACY.md)
 
 ## 용도에 맞게 설정하기
 

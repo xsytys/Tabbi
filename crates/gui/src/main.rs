@@ -61,7 +61,11 @@ fn background(tx: mpsc::Sender<Value>, hwnd: usize, q: Value) {
         TASK_RUNNING.store(false, Ordering::Release);
         let restarting = result.as_ref().is_ok_and(|v| v["restarting"] == true);
         let answer = match result {
-            Ok(data) => json!({"cmd":"service","op":op,"ok":true,"data":data}),
+            Ok(data) => {
+                let mut reply = json!({"cmd":"service","op":op,"ok":true});
+                reply["data"] = data;
+                reply
+            }
             Err(e) => json!({"cmd":"service","op":op,"ok":false,"error":e}),
         };
         deliver(&tx, hwnd, answer);
@@ -78,7 +82,8 @@ fn tray_check() {
         let Ok(cfg) = tabbi::config::Config::load(&tabbi::data_dir()) else {
             return;
         };
-        if !cfg.updates.sync && !cfg.updates.auto
+        if cfg.welcome
+            || (!cfg.updates.sync && !cfg.updates.auto)
             || platform::foreground().eq_ignore_ascii_case("osu!.exe")
             || TASK_RUNNING.swap(true, Ordering::AcqRel)
         {
@@ -252,11 +257,10 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                                 .is_ok_and(|p| p.join(".tabbi-update/previous").is_file())
                         );
                         let history = tabbi::data_dir().join("updates/history.json");
-                        if history.metadata().is_ok_and(|m| m.len() <= 1024 * 1024)
-                            && let Ok(raw) = std::fs::read(history)
+                        if let Ok(raw) = tabbi::read_limited(history, 1 << 20)
                             && let Ok(items) = serde_json::from_slice::<Vec<Value>>(&raw)
                         {
-                            data["releaseHistory"] = json!(items);
+                            data["releaseHistory"] = Value::Array(items);
                         }
                         data["packs"] = json!({"filters":tabbi::maintenance::overlay("filters"),"locales":tabbi::maintenance::overlay("locales")});
                     }
@@ -397,11 +401,11 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                                 | "record"
                                 | "capture"
                                 | "import"
-                        ) && tx.try_send(req.clone()).is_err()
+                        ) && let Err(std::sync::mpsc::TrySendError::Full(req) | std::sync::mpsc::TrySendError::Disconnected(req)) = tx.try_send(req)
                             && let Some(w) = sender
                         {
                             let s =
-                                wide(&json!({"cmd":cmd,"ok":false,"error":"IPC busy"}).to_string());
+                                wide(&json!({"cmd":req["cmd"],"op":req["op"],"ok":false,"error":"IPC busy"}).to_string());
                             w.PostWebMessageAsJson(PCWSTR(s.as_ptr()))?;
                         }
                     }
@@ -691,8 +695,8 @@ fn update_directory() -> Option<std::path::PathBuf> {
     let dir = tabbi::bridge::root().ok()?.join(".tabbi-update");
     (id.len() == 32
         && id.bytes().all(|b| b.is_ascii_hexdigit())
-        && std::fs::read_to_string(dir.join("pending")).ok()? == id)
-        .then(|| dir.join(id))
+        && tabbi::read_limited(dir.join("pending"), 32).ok()? == id.as_bytes())
+    .then(|| dir.join(id))
 }
 
 fn run(smoke: bool) -> Res<()> {

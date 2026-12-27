@@ -5,7 +5,7 @@ $root=(Get-Location).Path
 $base=Join-Path (Split-Path $Payload) 'public'
 $allowed=@('.rs','.cs','.csproj','.props','.toml','.json','.js','.html','.css','.ico','.svg','.md','.lock','.txt','.ps1','.nsi','.cjs','.png','.yml','')
 $files=@(Get-ChildItem crates,ui,devices,docs,licenses,examples,third-party -Recurse -File)
-$files+=@(Get-Item .github/workflows/windows.yml,.github/actions/windows/action.yml,global.json,CREDITS.md,CODE_OF_CONDUCT.md,SUPPORT.md,deny.toml,rustfmt.toml,scripts/*.cjs,THIRD_PARTY_NOTICES.md,service/*.cs,service/*.csproj,service/packages.lock.json,scripts/*.ps1,tests/managed/*.cs,tests/managed/*.csproj,tests/managed/*.json,tests/browser/package*.json,PLUGIN_COMPATIBILITY.md,scripts/Tabbi.nsi,Cargo.toml,Cargo.lock,dev.ps1,LICENSE,NOTICE.md,README.md,README.ru.md,FEATURE_PARITY.md,ARCHITECTURE.md,SECURITY.md,COMPATIBILITY.md,MIGRATION.md,CONTRIBUTING.md,ROADMAP.md,CHANGELOG.md)
+$files+=@(Get-Item .github/workflows/windows.yml,.github/actions/windows/action.yml,global.json,CREDITS.md,CODE_OF_CONDUCT.md,SUPPORT.md,deny.toml,rustfmt.toml,scripts/*.cjs,THIRD_PARTY_NOTICES.md,service/*.cs,service/*.csproj,service/packages.lock.json,scripts/*.ps1,tests/managed/*.cs,tests/managed/*.csproj,tests/managed/*.json,tests/browser/package*.json,PLUGIN_COMPATIBILITY.md,scripts/Tabbi.nsi,Cargo.toml,Cargo.lock,dev.ps1,LICENSE,NOTICE.md,README.md,README.ru.md,FEATURE_PARITY.md,ARCHITECTURE.md,SECURITY.md,PRIVACY.md,COMPATIBILITY.md,MIGRATION.md,CONTRIBUTING.md,ROADMAP.md,CHANGELOG.md)
 foreach($file in $files){
  $name=[IO.Path]::GetRelativePath($root,$file.FullName)
  if($name -match '(^|[\\/])(\.\.|\.env.*|bin[\\/]Release|obj|target|private|internal|settings\.json|credentials.*|secrets.*|auth\.json|\.git)([\\/]|$)' -or

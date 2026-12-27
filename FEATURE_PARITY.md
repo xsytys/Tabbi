@@ -1,4 +1,4 @@
-# Tabbi 1.0.0 • Windows x64 compatibility
+# Tabbi 1.0.1-beta.2 · Windows x64 compatibility
 
 Reference [OpenTabletDriver v0.6.8.1](https://github.com/OpenTabletDriver/OpenTabletDriver/tree/f3927ac11146cb7dd5c3b43277d5d1e33e36f6d6). See [audit](docs/AUDIT.md). Every row targets Windows x86-64. The current build is a preview. No tablet model has passed physical qualification. Tests on Windows 10 build 19045 only.
 
@@ -36,6 +36,6 @@ Reference [OpenTabletDriver v0.6.8.1](https://github.com/OpenTabletDriver/OpenTa
 | Localization | 10 dictionaries, locale selection, Intl formatting and plurals | 271 keys per language, 10 × 7 × 3 Edge layouts | System errors, CLI and some diagnostics are technical strings. No professional translation review |
 | Integration | Tray, startup in HKCU, display refresh | Startup remains off. Tray smoke in packaging | Explorer restart, logon and tray interactions need manual checks |
 | Packaging | Per-user NSIS Setup, Portable ZIP, bundled source, notices and digests | Staged install, upgrade, locked files, Portable guard and extracted ZIP | No Authenticode certificate, clean VM install/removal or hosted CI run |
-| Updates and recovery | Stable/Beta CMS feed, separate core, host, localization, HID and plugin updates, SHA-256, staged commit, rollback, safe mode, tray watchdog, separate data packs | Verified both variants, network faults, signature rejection, disk preflight, interrupted replacement, real UI handshake and automatic rollback | Live GitHub channel, Authenticode and clean-VM crash recovery remain unverified |
+| Updates and recovery | Stable/Beta CMS feed, separate core, host, localization, HID and plugin updates, SHA-256, staged commit, rollback, safe mode, tray watchdog, separate data packs | Verified both variants, network faults, signature rejection, disk preflight, interrupted replacement, real UI handshake and automatic rollback | Public beta.1 channel available. Live two-release upgrade, Authenticode and clean-VM crash recovery pending |
 | Performance | Parser comparison, mapping, worker, local pipe, CPU load and daemon polling | [Measurements](docs/PERFORMANCE.md) | No physical HID-to-app, drop-rate comparison or long-duration hardware run |
 | Bluetooth | HID enumeration can see system-exposed interfaces | No hardware | No BLE transport-specific implementation or claim |

@@ -69,7 +69,9 @@ internal static class Updates
     static long Revision(string key)
     {
         var path = Path.Combine(Cache, key + ".revision");
-        return File.Exists(path) ? long.Parse(File.ReadAllText(path)) : 0;
+        if (!File.Exists(path)) return 0;
+        Require(long.TryParse(ReadText(path, 32), out var revision) && revision >= 0, "Invalid revision for " + key);
+        return revision;
     }
     static int Limit(string key) => (key switch { "app" or "host" => 160, "core" => 24, "catalog" => 4, _ => 1 }) << 20;
     internal static void RequireSpace(long available, long needed)
@@ -142,7 +144,12 @@ internal static class Updates
         var installed = q.String("installed") is { Length: > 0 } v ? v : VersionName;
         byte[] pin = Publisher();
         var file = Manifest(channel);
-        var raw = op == "check" ? await download(Source(repo, "tabbi-" + channel, "release" + Flavor + ".p7m"), 1 << 20, null) : Read(file);
+        byte[] raw;
+        try { raw = op == "check" ? await download(Source(repo, "tabbi-" + channel, "release" + Flavor + ".p7m"), 1 << 20, null) : Read(file); }
+        catch (HttpRequestException e) when (op == "check" && e.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            throw new InvalidDataException("Channel manifest not found");
+        }
         Phase("verifying");
         var release = Verify(raw, pin, channel);
         var skipped = Path.Combine(Cache, channel + Flavor + ".skip");
@@ -151,7 +158,8 @@ internal static class Updates
         {
             Require(release.version == q.String("version"), "Release changed");
             var cached = JsonFile(noticeFile);
-            Require(cached.String("channel") == channel && cached.String("version") == release.version, "Notice changed");
+            Require(cached.String("repo") == repo && cached.String("installed") == installed &&
+                cached.String("channel") == channel && cached.String("version") == release.version, "Notice changed");
             Write(skipped, release.version);
             cached["skipped"] = true;
             Write(noticeFile, cached);
@@ -189,7 +197,11 @@ internal static class Updates
                     records.Add(new JsonObject { ["version"] = tag, ["notes"] = body, ["repo"] = repo });
             }
             Write(historyFile, records);
-            var notice = new { release.version, release.notes, release.channel, installed, history = records, skipped = File.Exists(skipped) && File.ReadAllText(skipped) == JsonSerializer.Serialize(release.version), available = release.files.Keys.Where(k => Newer(release, k, installed, pin)).ToArray(),
+            bool skip = false;
+            if (File.Exists(skipped))
+                try { skip = ReadText(skipped, 256) == JsonSerializer.Serialize(release.version); }
+                catch (InvalidDataException) { }
+            var notice = new { release.version, release.notes, release.channel, installed, history = records, skipped = skip, available = release.files.Keys.Where(k => Newer(release, k, installed, pin)).ToArray(),
                 sizes = release.files.ToDictionary(kv => kv.Key, kv => kv.Value.size), @checked = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), repo };
             Write(noticeFile, notice);
             return notice;
@@ -341,7 +353,7 @@ internal static class Updates
         }
         else
         {
-            var previous = File.ReadAllText(Local(Path.Combine(Transaction, "previous")));
+            var previous = ReadText(Path.Combine(Transaction, "previous"), 32);
             Require(Guid.TryParseExact(previous, "N", out _), "Rollback index");
             var src = Path.Combine(Transaction, previous, "old");
             foreach (var (name, hash) in VerifyFolder(src))
@@ -378,7 +390,7 @@ internal static class Updates
     }
     static string Pending()
     {
-        var id = File.ReadAllText(Local(Journal)); Require(Guid.TryParseExact(id, "N", out _), "Transaction ID"); return id;
+        var id = ReadText(Journal, 32); Require(Guid.TryParseExact(id, "N", out _), "Transaction ID"); return id;
     }
     [DllImport("kernel32.dll")]
     static extern nint GetStdHandle(int id);
@@ -493,10 +505,10 @@ internal static class Updates
             try
             {
                 bool started = legacy ? LegacyReady(child) :
-                    File.Exists(ready) && File.ReadAllText(ready) == child.Id.ToString();
+                    File.Exists(ready) && ReadText(ready, 16) == child.Id.ToString();
                 if (started && !child.WaitForExit(750)) return;
             }
-            catch (Exception e) when (e is IOException or JsonException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
+            catch (Exception e) when (e is IOException or InvalidDataException or JsonException or InvalidOperationException or System.ComponentModel.Win32Exception) { }
         }
         // Only stop the instance we just started. Its IPC namespace is per data directory.
         if (!child.HasExited)
@@ -552,7 +564,7 @@ internal static class Updates
             }
         }
         var index = Path.Combine(Transaction, "previous");
-        string? retired = File.Exists(index) ? File.ReadAllText(Local(index)) : null;
+        string? retired = File.Exists(index) ? ReadText(index, 32) : null;
         if (!restored) Save(index, System.Text.Encoding.ASCII.GetBytes(id));
         File.Delete(Journal);
         if (restored) StartGui().Dispose();

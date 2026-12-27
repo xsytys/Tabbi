@@ -6,10 +6,7 @@ fn arg(i: usize) -> Result<String> {
     env::args().nth(i).ok_or("Missing argument".into())
 }
 fn file(path: &str) -> Result<String> {
-    if fs::metadata(path).map_err(|e| e.to_string())?.len() > 1024 * 1024 {
-        return Err("1 MiB".into());
-    }
-    fs::read_to_string(path).map_err(|e| e.to_string())
+    String::from_utf8(tabbi::read_limited(path, 1 << 20)?).map_err(|e| e.to_string())
 }
 fn rpc(q: Value) -> Result<Value> {
     let mut v = ipc::request(&q)?;
@@ -236,7 +233,10 @@ fn run() -> Result<Value> {
         )),
         "profile" | "applypreset" => rpc(json!({"cmd":"profile","name":arg(2)?})),
         "getallsettings" => Ok(rpc(json!({"cmd":"status"}))?["config"].take()),
-        "import" | "loadsettings" => rpc(json!({"cmd":"import","text":file(&arg(2)?)?})),
+        "import" | "loadsettings" => {
+            let status = rpc(json!({"cmd":"status"}))?;
+            rpc(json!({"cmd":"import","text":file(&arg(2)?)?,"revision":status["revision"]}))
+        }
         "validate" => Ok(json!(tabbi::migration::import(&file(&arg(2)?)?)?)),
         "validate-device" => Ok(json!(tabbi::catalog::custom(&file(&arg(2)?)?)?.name)),
         "export" | "savesettings" | "diag" | "getdiagnostics" => {

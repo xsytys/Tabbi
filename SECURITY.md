@@ -10,7 +10,7 @@ Tabbi runs as the signed-in user without a kernel driver. Keep it at normal inte
 
 OTD DLLs run code with the permissions of your account in a separate process. Only approve code you trust. Revocation prevents later loads. Stop the running host and review your settings after revoking trust. Data-only filters have a restricted API. Store Portable in a private local folder. See the [threat model](docs/THREAT_MODEL.md) for boundaries and residual risks.
 
-Tabbi sends no telemetry. Update checks and catalog synchronization contact GitHub and can be disabled. WebView2 is an independent Microsoft runtime. Diagnostics omit settings, recent messages, device and monitor names and raw pen coordinates. Review exported measurements before sharing. Local logs, profile files and HID captures can contain paths, application names, device details, bindings and handwriting.
+See [Privacy](PRIVACY.md) for network controls, local storage and safe sharing. The local pipe checks the user and peer application. A process running as the same user with write access to the installation remains a risk. Keep the installation directory private. A cached notice, registry entry or backup never grants permission to run a DLL.
 
 ## Updates and incident response
 

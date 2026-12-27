@@ -10,7 +10,7 @@ Tabbi は Rust で開発したオープンソースのペンタブレット用�
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [リリースノート](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[タブレットの対応状況](../../COMPATIBILITY.md) · [OTD プラグインのテスト結果](../../PLUGIN_COMPATIBILITY.md)
+[タブレットの対応状況](../../COMPATIBILITY.md) · [OTD プラグインのテスト結果](../../PLUGIN_COMPATIBILITY.md) · [プライバシー](../../PRIVACY.md)
 
 ## 用途に合わせる
 

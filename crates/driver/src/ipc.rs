@@ -59,21 +59,23 @@ fn sid() -> Result<&'static str> {
         Ok(SID.get_or_init(|| text))
     }
 }
-fn name() -> Result<Vec<u16>> {
+fn name() -> Result<&'static [u16]> {
     use std::hash::{DefaultHasher, Hash, Hasher};
-    let mut hash = DefaultHasher::new();
-    crate::data_dir().hash(&mut hash);
-    Ok(wide(&format!(
-        r"\\.\pipe\Tabbi-v1-{}-{:x}",
-        sid()?,
-        hash.finish()
-    )))
+    static NAME: OnceLock<Vec<u16>> = OnceLock::new();
+    let user = sid()?;
+    Ok(NAME.get_or_init(|| {
+        let mut hash = DefaultHasher::new();
+        crate::data_dir().hash(&mut hash);
+        wide(&format!(r"\\.\pipe\Tabbi-v1-{user}-{:x}", hash.finish()))
+    }))
 }
 // Bind both peers to the installed application directory. The SID is still
 // authoritative for user separation. Paths cannot protect a compromised account.
 fn peer(file: HANDLE, server: bool) -> Result<bool> {
     let mut pid = 0;
-    let mut image = vec![0u16; 32768];
+    let mut short = [0u16; MAX_PATH as usize];
+    let mut long;
+    let mut image = &mut short[..];
     let mut len = image.len() as u32;
     // SAFETY: the connected pipe stays open. Query only the kernel-reported
     // process, keep its handle alive through the bounded image-name query.
@@ -88,7 +90,16 @@ fn peer(file: HANDLE, server: bool) -> Result<bool> {
         }
         let process = Handle::new(OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid))?;
         if QueryFullProcessImageNameW(process.0, 0, image.as_mut_ptr(), &mut len) == 0 {
-            return Err(error());
+            let err = std::io::Error::last_os_error();
+            if err.raw_os_error() != Some(ERROR_INSUFFICIENT_BUFFER as i32) {
+                return Err(err.to_string());
+            }
+            long = vec![0u16; 32768];
+            image = &mut long;
+            len = image.len() as u32;
+            if QueryFullProcessImageNameW(process.0, 0, image.as_mut_ptr(), &mut len) == 0 {
+                return Err(error());
+            }
         }
     }
     use std::os::windows::ffi::OsStringExt;
@@ -276,14 +287,17 @@ impl Pipe {
         serde_json::from_slice(&buf).map_err(|e| e.to_string())
     }
     fn write(&self, v: &Value) -> Result<()> {
-        let buf = serde_json::to_vec(v).map_err(|e| e.to_string())?;
-        if buf.len() > MAX {
+        // A byte pipe preserves the length prefix without a second overlapped write.
+        let mut frame = Vec::with_capacity(256);
+        frame.extend_from_slice(&[0; 4]);
+        serde_json::to_writer(&mut frame, v).map_err(|e| e.to_string())?;
+        let n = frame.len() - 4;
+        if n > MAX {
             return Err("IPC 1 MiB".into());
         }
-        for bytes in [&(buf.len() as u32).to_le_bytes()[..], buf.as_slice()] {
-            if self.operation(Op::Write(bytes), 2000)? != bytes.len() {
-                return Err("IPC write".into());
-            }
+        frame[..4].copy_from_slice(&(n as u32).to_le_bytes());
+        if self.operation(Op::Write(&frame), 2000)? != frame.len() {
+            return Err("IPC write".into());
         }
         Ok(())
     }

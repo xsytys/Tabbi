@@ -44,6 +44,7 @@ internal static class Util
         if (s.Length is < 1 || s.Length > max) throw new InvalidDataException("Size limit");
         var data = new byte[s.Length]; s.ReadExactly(data); return data;
     }
+    internal static string ReadText(string path, int max) => System.Text.Encoding.UTF8.GetString(Read(path, max));
     internal static JsonObject JsonFile(string path, int max = 1 << 20) => JsonNode.Parse(Read(path, max))!.AsObject();
     internal static void Save(string file, byte[] bytes)
     {
@@ -63,9 +64,15 @@ internal static class Util
     internal static async Task<byte[]> Download(string url, int max, string? expected = null)
     {
         var retry = PathIn("github-retry");
-        if (File.Exists(retry) && long.TryParse(File.ReadAllText(retry), out long until)
-            && DateTimeOffset.UtcNow.ToUnixTimeSeconds() < until)
-            throw new IOException("GitHub rate limit. Retry after " + DateTimeOffset.FromUnixTimeSeconds(until));
+        if (File.Exists(retry))
+        {
+            long until = 0;
+            try { long.TryParse(ReadText(retry, 32), out until); }
+            catch (InvalidDataException) { } // Advisory state only.
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            if (until > now && until <= now + 86400)
+                throw new IOException("GitHub rate limit. Retry after " + DateTimeOffset.FromUnixTimeSeconds(until));
+        }
         using var client = new HttpClient(new HttpClientHandler { AllowAutoRedirect = false, UseCookies = false });
         client.DefaultRequestHeaders.UserAgent.ParseAdd("Tabbi/1.0");
         using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(3));

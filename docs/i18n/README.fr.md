@@ -10,7 +10,7 @@ Tabbi est un pilote libre et indépendant pour tablettes graphiques, écrit en R
 
 [Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Notes de version](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
 
-[Tablettes](../../COMPATIBILITY.md) · [Extensions OTD testées](../../PLUGIN_COMPATIBILITY.md)
+[Tablettes](../../COMPATIBILITY.md) · [Extensions OTD testées](../../PLUGIN_COMPATIBILITY.md) · [Confidentialité](../../PRIVACY.md)
 
 ## Trouver ses réglages
 
