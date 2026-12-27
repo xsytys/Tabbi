@@ -10,11 +10,11 @@
       },
       "Microsoft.Extensions.DependencyInjection": {
         "type": "Direct",
-        "requested": "[10.0.1, )",
-        "resolved": "10.0.1",
-        "contentHash": "zerXV0GAR9LCSXoSIApbWn+Dq1/T+6vbXMHGduq1LoVQRHT0BXsGQEau0jeLUBUcsoF/NaUT8ADPu8b+eNcIyg==",
+        "requested": "[10.0.16, )",
+        "resolved": "10.0.16",
+        "contentHash": "lsWeN69Zagl5ohY+2dPJ+QgdAuDGwqPpYQmGgVKZ+o+FHrIB7YaUc9TpmnH+2HFJwtt0sZBTxPRRVr+z4HTbhQ==",
         "dependencies": {
-          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.1"
+          "Microsoft.Extensions.DependencyInjection.Abstractions": "10.0.16"
         }
       },
       "Microsoft.NET.ILLink.Tasks": {
@@ -48,9 +48,9 @@
       },
       "StreamJsonRpc": {
         "type": "Direct",
-        "requested": "[2.26.150, )",
-        "resolved": "2.26.150",
-        "contentHash": "JDtGDKGWd6EK8Vqo/f6qxCmumqWJXTrvNa4nony1WrTGsORsmWtyC/qCgV5GFUYoXeNsGsYF9ALQCJvzHmqAqQ==",
+        "requested": "[2.26.154, )",
+        "resolved": "2.26.154",
+        "contentHash": "34vNevSUSTdtTpXlphL645DYVYLfoICevqvDDytZtzhvfj+hSlc9tFqs8peLrrqpe9tkP+FPb9uqHcOKcQlmZA==",
         "dependencies": {
           "MessagePack": "2.5.307",
           "Microsoft.VisualStudio.Threading.Only": "18.7.23",
@@ -93,8 +93,8 @@
       },
       "Microsoft.Extensions.DependencyInjection.Abstractions": {
         "type": "Transitive",
-        "resolved": "10.0.1",
-        "contentHash": "oIy8fQxxbUsSrrOvgBqlVgOeCtDmrcynnTG+FQufcUWBrwyPfwlUkCDB2vaiBeYPyT+20u9/HeuHeBf+H4F/8g=="
+        "resolved": "10.0.16",
+        "contentHash": "kKh8j78Ec09QGH5Vp82pHxlPIa6U1svZPpGDdKSLK9/3sj02Ot93CDLGZQe8rX8T0ga8dGmD4cOJM302qwMzxw=="
       },
       "Microsoft.NET.StringTools": {
         "type": "Transitive",

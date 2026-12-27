@@ -169,6 +169,7 @@
   "history": "Gespeicherte Versionen",
   "restore": "Wiederherstellen",
   "unmapped": "Übersprungene oder angepasste Werte prüfen",
+  "catalogFallback": "Eine Sicherung der Pluginliste wird angezeigt. Synchronisiere den Katalog, um ihn zu aktualisieren.",
   "catalog": "OTD-Katalog",
   "compatibility": "Kompatibilität",
   "order": "Sortieren",
@@ -240,7 +241,11 @@
   "basic": "Einfach",
   "updates": "Updates",
   "check": "Prüfen",
+  "noChannel": "Für diesen Kanal wurde keine Update-Datei gefunden. Prüfe das Repository oder versuche es später erneut.",
+  "dataUpdated": "Update installiert.",
+  "restartCatalog": "Tablet-Datenbank aktualisiert. Starte Tabbi neu, um sie zu laden.",
   "channel": "Kanal",
+  "githubChecks": "Tabbi kann auf GitHub nach Updates suchen und die OTD-Pluginliste aktualisieren. Beides ist optional.",
   "automatic": "Automatisch prüfen",
   "download": "Laden",
   "current": "Aktuell",
@@ -281,5 +286,11 @@
   "changelog": "Änderungen",
   "noHistory": "Nach Updates suchen, um die Änderungen zu sehen.",
   "verifying": "Signatur und Prüfsumme werden geprüft",
-  "backup": "Dateien und Einstellungen werden gesichert"
+  "backup": "Dateien und Einstellungen werden gesichert",
+  "shareReport": "Diagnosebericht",
+  "reportScope": "Enthalten sind nur die Version und sechs Statuswerte. Keine Koordinaten, Kennungen oder Protokolle. Der Server sieht Ihre IP-Adresse.",
+  "reportDisabled": "Der Versand ist in dieser Version deaktiviert. Der Bericht bleibt auf diesem PC.",
+  "reportConsent": "Diesen verschlüsselten Bericht einmal senden an",
+  "reportSend": "Bericht senden",
+  "reportSent": "Bericht empfangen"
 }

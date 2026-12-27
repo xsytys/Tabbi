@@ -4,7 +4,13 @@
 
 Tabbi は Rust で開発したオープンソースのペンタブレット用ドライバーです。osu! では手元の狭い範囲だけを使い、絵を描くときはタブレット全体を使いたい場合、それぞれの設定をプロファイルに保存して Windows の通知領域から切り替えられます。
 
-**[Windows 版をダウンロード](https://github.com/xsytys/Tabbi/releases)** · [タブレットの対応状況](../../COMPATIBILITY.md) · [OTD プラグインのテスト結果](../../PLUGIN_COMPATIBILITY.md)
+## Tabbi をダウンロード · Windows x64 · Beta
+
+**[推奨インストーラー (1.0.1-beta.1)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
+
+[Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [リリースノート](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
+
+[タブレットの対応状況](../../COMPATIBILITY.md) · [OTD プラグインのテスト結果](../../PLUGIN_COMPATIBILITY.md) · [プライバシー](../../PRIVACY.md)
 
 ## 用途に合わせる
 

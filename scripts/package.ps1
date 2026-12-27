@@ -1,4 +1,11 @@
 param([switch]$SkipBuild,[switch]$SkipSmoke,[string]$SigningThumbprint,[uri]$TimestampServer,[Security.Cryptography.X509Certificates.X509Certificate2]$UpdateCertificate)
+function New-TabbiZip([string]$Source,[string]$OutputPath) {
+ $tmp=$OutputPath+'.'+[guid]::NewGuid().ToString('N')
+ try {
+  [IO.Compression.ZipFile]::CreateFromDirectory($Source,$tmp,[IO.Compression.CompressionLevel]::SmallestSize,$false)
+  [IO.File]::Move($tmp,$OutputPath,$true)
+ } finally { [IO.File]::Delete($tmp) }
+}
 function Set-TabbiSignature([string]$Path) {
  if(!$SigningThumbprint){return}
  & signtool.exe sign /sha1 $SigningThumbprint /fd SHA256 /tr $TimestampServer.AbsoluteUri /td SHA256 $Path
@@ -51,6 +58,11 @@ if(!$loader){throw 'Unexpected WebView2 loader'}
 Copy-Item $loader.FullName -Destination $payload
 $metadata=cargo metadata --format-version 1 --offline --locked | ConvertFrom-Json
 if($LASTEXITCODE){throw 'cargo metadata'}
+$builtVersion=($metadata.packages | Where-Object name -eq tabbi).version
+if($builtVersion -cnotmatch '^\d+\.\d+\.\d+(-beta\.\d+)?$'){throw 'Invalid package version'}
+if(($metadata.packages | Where-Object name -eq tabbi-gui).version -cne $builtVersion){throw 'GUI version mismatch'}
+if(([xml](Get-Content service/Tabbi.Service.csproj -Raw)).SelectSingleNode('/Project/PropertyGroup/Version').InnerText -cne $builtVersion -or
+   !(Select-String -Quiet -SimpleMatch ('const string VersionName = "'+$builtVersion+'";') service/Program.cs)){throw 'Service version mismatch'}
 foreach($p in $metadata.packages){
  if(!$p.source){continue}
  if($p.license -notin 'MIT','MIT OR Apache-2.0','Unlicense OR MIT','(MIT OR Apache-2.0) AND Unicode-3.0'){throw $p.name}
@@ -64,18 +76,24 @@ $source=Join-Path $payload 'Tabbi-source.zip'
 & "$PSScriptRoot/release-files.ps1" -Payload $payload -Source $source
 $cleanup=Join-Path $dir cleanup.nsh
 Get-ChildItem "$payload\licenses" -File | ForEach-Object {'Delete "$INSTDIR\licenses\'+$_.Name+'"'} | Set-Content $cleanup -Encoding ascii
-& $nsis /INPUTCHARSET UTF8 /V2 "/DPAYLOAD=$payload" "/DCLEANUP=$cleanup" scripts/Tabbi.nsi
+$checks=Join-Path $dir checks.nsh
+Get-ChildItem $payload -Recurse -File | ForEach-Object {
+ $relative=[IO.Path]::GetRelativePath($payload,$_.FullName)
+ if($relative -cnotmatch '^(licenses\\)?[a-zA-Z0-9._+-]+$'){throw 'Invalid installer file'}
+ '!insertmacro RequirePlain "$INSTDIR\'+$relative+'"'
+} | Set-Content $checks -Encoding ascii
+& $nsis /INPUTCHARSET UTF8 /V2 "/DTABBI_VERSION=$builtVersion" "/DPAYLOAD=$payload" "/DCLEANUP=$cleanup" "/DCHECKS=$checks" scripts/Tabbi.nsi
 if($LASTEXITCODE){throw 'makensis'}
 New-Item "$payload\portable.flag" -ItemType File | Out-Null
-$zip=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Portable-x64.zip
-Compress-Archive -Path "$payload\*" -DestinationPath $zip -Force
-$setup=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Setup-x64.exe
+$zip=Join-Path $PWD dist/Tabbi-$builtVersion-Portable-x64.zip
+New-TabbiZip $payload $zip
+$setup=Join-Path $PWD dist/Tabbi-$builtVersion-Setup-x64.exe
 Set-TabbiSignature $setup
 if($SigningThumbprint){
  & "$PSScriptRoot/sign-catalog.ps1" -Json $zip -Destination "$zip.p7s" -Certificate $cert -Detached
 }
 $slim=Join-Path $dir net10
-$netZip=Join-Path $PWD dist/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip
+$netZip=Join-Path $PWD dist/Tabbi-$builtVersion-Portable-Net10-x64.zip
 $netExe='build/net10/Tabbi.Service.exe'
 $netPin=(Get-FileHash $netExe).Hash
 foreach($name in 'tabbi-cli.exe','Tabbi.exe'){
@@ -87,11 +105,21 @@ Copy-Item $netExe $slim
 if($UpdateCertificate){
  & "$PSScriptRoot/binary-proof.ps1" -Certificate $UpdateCertificate -Version $v -Component host -Binary $netExe -Destination "$slim/licenses/Tabbi-host.txt"
 }
-Compress-Archive -Path "$slim/*" -DestinationPath $netZip -Force
+New-TabbiZip $slim $netZip
 $testData=Join-Path $dir net-test
 $info='{"op":"packages"}'| & "$slim/Tabbi.Service.exe" $slim $testData |ConvertFrom-Json
 if($LASTEXITCODE -or $info.result.catalog.Count -lt 105){throw 'Net10 host catalog'}
 if(!$SkipSmoke){
+ $linked=Join-Path $dir redirect
+ $target=New-Item -ItemType Directory -Path "$dir\untouched"
+ [void](New-Item -ItemType Junction -Path $linked -Target $target.FullName)
+ try {
+   $refused=Start-Process -WindowStyle Hidden -FilePath $setup -ArgumentList "/S /TESTONLY /D=$linked" -PassThru -Wait
+   if(!$refused.ExitCode -or (Get-ChildItem $target.FullName -Force)){throw 'Installer followed junction'}
+   $check=@{op='packages'}|ConvertTo-Json -Compress
+   $check|& "$payload\Tabbi.Service.exe" $payload $linked |Out-Null
+   if(!$LASTEXITCODE -or (Get-ChildItem $target.FullName -Force)){throw 'Host followed junction'}
+ } finally { [IO.Directory]::Delete($linked) }
  $test=Join-Path $dir staging
  $process=Start-Process -WindowStyle Hidden -FilePath $setup -ArgumentList "/S /TESTONLY /D=$test" -PassThru -Wait
  if($process.ExitCode){throw "Installer $($process.ExitCode)"}
@@ -116,7 +144,6 @@ if(!$SkipSmoke){
  $blocked=Start-Process -WindowStyle Hidden -FilePath $setup -ArgumentList "/S /TESTONLY /D=$unpacked" -PassThru -Wait
  if(!$blocked.ExitCode -or (Test-Path "$unpacked\Uninstall.exe")){throw 'Installer overwrote portable layout'}
  $heading=(& "$unpacked\tabbi-cli.exe" help | Select-Object -First 1)
- $builtVersion=($metadata.packages | Where-Object name -eq tabbi).version
  if($heading -ne "Tabbi $builtVersion · Windows x64"){throw "CLI version mismatch $heading"}
  $process=Start-Process -WindowStyle Hidden -FilePath "$unpacked\Tabbi.exe" -ArgumentList '--self-test' -Wait -PassThru -RedirectStandardError "$dir\smoke.err"
  if($process.ExitCode){throw "WebView2 smoke error $($process.ExitCode) $(Get-Content $dir\smoke.err -Raw)"}

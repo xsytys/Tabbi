@@ -1,4 +1,5 @@
 # Fresh portable copy with output, automatic checks and hotkeys disabled.
+param([string]$LegacyPortable)
 $ErrorActionPreference='Stop'
 $base=Split-Path $PSScriptRoot
 $folder=Join-Path $base ("build\maintenance-"+[guid]::NewGuid().ToString("N"))
@@ -70,15 +71,25 @@ try{
     $proc.StandardInput.WriteLine($json)
     $proc.StandardInput.Close()
     if(!$proc.WaitForExit(30000) -or $proc.ExitCode){throw "Service $op failed"}
-    $read=$proc.StandardOutput.ReadToEndAsync()
+    $read=if($legacyLaunch){$proc.StandardOutput.ReadLineAsync()}else{$proc.StandardOutput.ReadToEndAsync()}
     if(!$read.Wait(4000)){throw "Inherited RPC pipe $component"}
     $reply=($read.Result -split "\n"|Where-Object { $_.Trim() }|ConvertFrom-Json|Where-Object result).result
     $proc.Dispose()
     if($component -in 'app','core','host'){
         if(!$reply.restarting){throw 'Restart not requested'}
-        for($i=0;$i -lt 600 -and (Test-Path "$root/.tabbi-update/pending");$i++){Start-Sleep -Milliseconds 100}
-        if(Test-Path "$root/.tabbi-update/pending"){throw 'Commit timeout'}
-        if($op -eq 'recover' -or (Test-Path "$data/update-error.json")){Start-Sleep -Seconds 3}
+        # A legacy restart temporarily hides pending. Wait for the installer to
+        # release its lock before sending --exit to the verified GUI.
+        for($i=0;$i -lt 600;$i++){
+            Start-Sleep -Milliseconds 100
+            if(Test-Path "$root/.tabbi-update/pending"){continue}
+            try{
+                $guard=[IO.File]::Open("$root/.tabbi-update/commit.lock",'Open','Read','None')
+                $guard.Dispose()
+                break
+            }catch [IO.IOException]{continue}
+        }
+        if($i -ge 600 -or (Test-Path "$root/.tabbi-update/pending")){throw 'Commit timeout'}
+        if($legacyLaunch -or $op -eq 'recover' -or (Test-Path "$data/update-error.json")){Start-Sleep -Seconds 3}
         Start-Process -WindowStyle Hidden -FilePath "$root/Tabbi.exe" -ArgumentList '--exit' -Wait
         for($i=0;$i -lt 100 -and (Get-Process -Name 'Tabbi','tabbi-cli' -ErrorAction SilentlyContinue|Where-Object {$_.Path -like "$root\*"});$i++){Start-Sleep -Milliseconds 100}
         if((Test-Path "$data/update-error.json") -and !$failureExpected){throw (Get-Content "$data/update-error.json" -Raw)}
@@ -124,5 +135,31 @@ try{
  Copy-Item "$folder/bad.p7m" "$work/stable.p7m" -Force
  Invoke-TabbiMaintenanceTest apply app
  if(!(Test-Path "$data/update-error.json") -or (Get-FileHash "$root/NOTICE.md").Hash -ne $old -or (Get-Content "$data/settings.json"|ConvertFrom-Json).marker -ne 42){throw 'Automatic rollback failed'}
+ if($LegacyPortable){
+    # The old unsigned developer preview trusts the temporary test certificate in its own empty data folder.
+    if((Get-FileHash -LiteralPath $LegacyPortable).Hash -ne '2F40170CF84EEB2B8AAFF3B948E953CE0E241756B6F68E6CE49D7B48DD848A71'){throw 'Unexpected legacy test input'}
+    $failureExpected=$false
+    $root="$folder/legacy"
+    [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path -LiteralPath $LegacyPortable).Path,$root)
+    if(!(Test-Path "$root/portable.flag") -or (Test-Path "$root/data")){throw 'Not a clean portable archive'}
+    $service="$root/Tabbi.Service.exe"
+    $original=(Get-FileHash $service).Hash
+    $data="$root/data"
+    $work="$data/updates"
+    [void][IO.Directory]::CreateDirectory($work)
+    Copy-Item "$folder/portable/data/settings.json","$folder/portable/data/publisher.cer" $data
+    $settings=(Get-FileHash "$data/settings.json").Hash
+    $appHash=(Get-FileHash $zip).Hash
+    Copy-Item $zip "$work/$appHash.package"
+    & "$PSScriptRoot/sign-catalog.ps1" -Certificate $cert -Json "$folder/release.json" -Destination "$work/stable.p7m"
+    $legacyLaunch=$true
+    Invoke-TabbiMaintenanceTest apply app
+    if((Get-FileHash $service).Hash -ne (Get-FileHash "$base/build/service/Tabbi.Service.exe").Hash){throw 'Legacy upgrade failed'}
+    $legacyLaunch=$false
+    Invoke-TabbiMaintenanceTest rollback app
+    if((Get-FileHash $service).Hash -ne $original -or (Get-FileHash "$data/settings.json").Hash -ne $settings){throw 'Legacy rollback failed'}
+    & "$PSScriptRoot/verify-install.ps1" -Folder $root -Portable $LegacyPortable -Sha256 (Get-FileHash $LegacyPortable).Hash |Out-Null
+    'Legacy 1.0.0 upgrade, rollback, binary and settings checks passed'
+ }
  'CMS release, host, core, catalog, plugins, locales, filters, application commit, restart handoff and rollback passed'
 }finally{$key.Dispose()}

@@ -1,9 +1,10 @@
+use crate::STANDARD;
 use crate::{
     Result, bridge,
     config::{Profile, Rect},
     pipeline::{Monitor, Pipeline},
 };
-use base64::{Engine, engine::general_purpose::STANDARD};
+use base64::Engine;
 use serde_json::{Value, json};
 use std::{
     io::{BufRead, BufReader, Read, Write},
@@ -19,20 +20,23 @@ pub fn overlay(key: &str) -> Option<Value> {
     for ext in ["bundle", "bundle.bak"] {
         let read = || -> Option<Value> {
             let path = dir.join(format!("{key}.{ext}"));
-            if path.metadata().ok()?.len() > 3 << 20 {
-                return None;
-            }
-            let raw: Value = serde_json::from_slice(&std::fs::read(path).ok()?).ok()?;
+            let raw: Value =
+                serde_json::from_slice(&crate::read_limited(path, 3 << 20).ok()?).ok()?;
             let part = |field: &str| STANDARD.decode(raw[field].as_str()?).ok();
             let content = part("payload")?;
             let release: Value = serde_json::from_slice(
                 &crate::catalog::updates::verify(&part("manifest")?, &pin).ok()?,
             )
             .ok()?;
+            let group = if release["layout"] == 2 {
+                "components"
+            } else {
+                "files"
+            };
             if release["target"] != "win-x64"
                 || release["protocol"] != 1
                 || release["format"] != "Tabbi.release.1"
-                || !release["files"][key]["sha256"]
+                || !release[group][key]["sha256"]
                     .as_str()?
                     .eq_ignore_ascii_case(&bridge::hash(&content).ok()?)
             {
@@ -71,6 +75,43 @@ pub fn overlay(key: &str) -> Option<Value> {
     None
 }
 
+// Only successful downloads populate these files. Failed attempts never consume the daily check.
+fn recent_catalog(dir: &std::path::Path) -> bool {
+    let path = dir.join("otd/catalog.json");
+    path.metadata()
+        .and_then(|v| v.modified())
+        .ok()
+        .and_then(|v| v.elapsed().ok())
+        .is_some_and(|age| age < Duration::from_secs(86400))
+        && crate::read_limited(path, 1 << 20)
+            .ok()
+            .and_then(|bytes| serde_json::from_slice::<Vec<serde::de::IgnoredAny>>(&bytes).ok())
+            .is_some_and(|entries| !entries.is_empty())
+}
+
+fn cached_notice(dir: &std::path::Path, q: &Value) -> Option<Value> {
+    let bytes = crate::read_limited(dir.join("updates/notice.json"), 1 << 20).ok()?;
+    let v: Value = serde_json::from_slice(&bytes).ok()?;
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .ok()?
+        .as_millis();
+    let age = now.checked_sub(v["checked"].as_u64()? as u128)?;
+    (age < 86_400_000
+        && v["installed"] == q["installed"]
+        && v["repo"] == q["repo"]
+        && v["channel"] == q["channel"]
+        && v["version"].is_string()
+        && v["history"].is_array()
+        && v["available"].as_array()?.iter().all(|key| {
+            matches!(
+                key.as_str(),
+                Some("app" | "catalog" | "locales" | "filters" | "plugins" | "core" | "host")
+            )
+        }))
+    .then_some(v)
+}
+
 pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     let op = q["op"].as_str().ok_or("op")?.to_owned();
     if op == "stress" {
@@ -79,6 +120,8 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     if !matches!(
         op.as_str(),
         "sync"
+            | "report-info"
+            | "send-report"
             | "packages"
             | "install"
             | "import"
@@ -99,79 +142,59 @@ pub fn manage(mut q: Value, mut progress: impl FnMut(Value)) -> Result<Value> {
     }
     if matches!(
         op.as_str(),
-        "rollback" | "apply" | "install" | "import" | "trust" | "revoke" | "uninstall"
+        "send-report"
+            | "rollback"
+            | "apply"
+            | "install"
+            | "import"
+            | "trust"
+            | "revoke"
+            | "uninstall"
     ) && q["confirm"] != true
     {
         return Err("Confirmation required".into());
     }
-    if matches!(op.as_str(), "rollback" | "apply")
-        && crate::config::Config::load(&crate::data_dir())?.enabled
+    if q["auto"] == true
+        || matches!(
+            op.as_str(),
+            "rollback" | "check" | "skip-version" | "fetch" | "apply"
+        )
     {
-        return Err("Pause output before updating".into());
-    }
-    if matches!(op.as_str(), "check" | "skip-version" | "fetch" | "apply") {
-        let config = crate::config::Config::load(&crate::data_dir())?;
-        q["installed"] = json!(env!("CARGO_PKG_VERSION"));
-        q["channel"] = json!(if config.updates.beta {
-            "beta"
-        } else {
-            "stable"
-        });
-        q["repo"] = json!(config.updates.repo);
-    }
-    if q["auto"] == true {
         let dir = crate::data_dir();
-        let c = crate::config::Config::load(&dir)?;
-        let allowed = (op == "check" && c.updates.auto) || (op == "sync" && c.updates.sync);
-        let stamp = dir.join(format!("last-{op}"));
-        if !allowed {
-            return Ok(json!({"skip":true}));
+        let config = crate::config::Config::load(&dir)?;
+        if matches!(op.as_str(), "rollback" | "apply") && config.enabled {
+            return Err("Pause output before updating".into());
         }
-        if stamp
-            .metadata()
-            .and_then(|v| v.modified())
-            .ok()
-            .and_then(|v| v.elapsed().ok())
-            .is_some_and(|d| d < Duration::from_secs(86400))
-        {
-            if op == "check"
-                && let Ok(raw) = std::fs::read(dir.join("updates/notice.json"))
-                && raw.len() < 1024 * 1024
-                && let Ok(v) = serde_json::from_slice::<Value>(&raw)
-                && v["installed"] == q["installed"]
-                && v["repo"] == q["repo"]
-                && v["channel"] == q["channel"]
-                && v["available"].as_array().is_some_and(|a| {
-                    a.iter().all(|k| {
-                        matches!(
-                            k.as_str(),
-                            Some(
-                                "app"
-                                    | "catalog"
-                                    | "locales"
-                                    | "filters"
-                                    | "plugins"
-                                    | "core"
-                                    | "host"
-                            )
-                        )
-                    })
-                })
-            {
-                return Ok(v);
+        if op != "sync" && op != "rollback" {
+            q["installed"] = json!(env!("CARGO_PKG_VERSION"));
+            q["channel"] = json!(if config.updates.beta {
+                "beta"
+            } else {
+                "stable"
+            });
+            q["repo"] = json!(config.updates.repo);
+        }
+        if q["auto"] == true {
+            if config.welcome {
+                return Ok(json!({"skip": true}));
             }
-            return Ok(json!({"skip":true}));
+            match op.as_str() {
+                "check" if config.updates.auto => {
+                    if let Some(notice) = cached_notice(&dir, &q) {
+                        return Ok(notice);
+                    }
+                }
+                "sync" if config.updates.sync && !recent_catalog(&dir) => {}
+                _ => return Ok(json!({"skip":true})),
+            }
         }
-        if let Some(dir) = stamp.parent() {
-            let _ = std::fs::create_dir_all(dir);
-        }
-        let _ = std::fs::write(stamp, b"");
     }
     let mut child = match bridge::spawn() {
         Err(_) if op == "recover" => {
             let base = bridge::root()?;
             let dir = base.join(".tabbi-update");
-            let id = std::fs::read_to_string(dir.join("pending")).map_err(|e| e.to_string())?;
+            let id = String::from_utf8(crate::read_limited(dir.join("pending"), 32)?)
+                .map_err(|e| e.to_string())?;
             if id.len() != 32 || !id.bytes().all(|v| v.is_ascii_hexdigit()) {
                 return Err("Transaction".into());
             }
@@ -305,4 +328,46 @@ fn reproducible_stress() {
     assert_eq!(a["digest"], b["digest"]);
     assert_eq!(a["reports"], 524288);
     assert!(a["p99"].as_f64().unwrap() >= a["p50"].as_f64().unwrap());
+}
+
+#[test]
+fn daily_checks_use_successful_matching_results_only() {
+    let dir = std::env::temp_dir().join(format!("tabbi-cache-test-{}", std::process::id()));
+    std::fs::create_dir(&dir).unwrap();
+    std::fs::create_dir(dir.join("updates")).unwrap();
+    std::fs::create_dir(dir.join("otd")).unwrap();
+    let file = dir.join("updates/notice.json");
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_millis() as u64;
+    let q = json!({"channel":"beta","installed":"1.0.0","repo":"a/b"});
+    let mut v = json!({"channel":"beta","installed":"1.0.0","repo":"a/b","checked":now,"available":["app"],"version":"1.0.1","history":[]});
+    assert!(cached_notice(&dir, &q).is_none());
+    std::fs::write(&file, v.to_string()).unwrap();
+    assert_eq!(cached_notice(&dir, &q), Some(v.clone()));
+    for (field, value) in [
+        ("repo", json!("x/y")),
+        ("installed", json!("1.0.1")),
+        ("channel", json!("stable")),
+        ("checked", json!(now - 86_400_000)),
+        ("checked", json!(now + 60000)),
+        ("history", json!({})),
+        ("available", json!(["bad"])),
+    ] {
+        let old = v[field].take();
+        v[field] = value;
+        std::fs::write(&file, v.to_string()).unwrap();
+        assert!(cached_notice(&dir, &q).is_none());
+        v[field] = old;
+    }
+    std::fs::write(&file, vec![b' '; (1 << 20) + 1]).unwrap();
+    assert!(crate::read_limited(&file, 1 << 20).is_err());
+    let catalog = dir.join("otd/catalog.json");
+    assert!(!recent_catalog(&dir));
+    std::fs::write(&catalog, "[").unwrap();
+    assert!(!recent_catalog(&dir));
+    std::fs::write(&catalog, "[{}]").unwrap();
+    assert!(recent_catalog(&dir));
+    std::fs::remove_dir_all(dir).unwrap();
 }

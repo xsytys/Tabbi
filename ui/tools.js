@@ -205,6 +205,7 @@ function handleTools(cmd,data){
 function toolAction(cmd,arg,i){
  const p=profile();
  switch(cmd){
+  case 'reportInfo':return service('report-info');
   case 'unload':return command('unload');
   case 'calc':return calculator();
   case 'convertArea':return calculate(true);

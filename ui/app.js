@@ -44,7 +44,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 const clamp=(v,min,max)=>Math.min(max,Math.max(min,v));
 const round=v=>Math.round(v*100)/100;
 let statusData,config,baseline,revision,lang=autoLanguage,route='home',dirty=false,historyBack=[],historyNext=[],drag=null,busy=false;
-let noticeTimer,statusPending=0,selected=0;
+let noticeTimer,statusPending=0,selected=0,lastLayout;
 const t=k=>languages[lang][k]??languages.en[k]??k;
 const number=n=>(+n).toLocaleString(lang,{maximumFractionDigits:2});
 const countDevices=n=>number(n)+' '+t(new Intl.PluralRules(lang).select(n));
@@ -65,13 +65,14 @@ function notify(message,persistent=false){
  clearTimeout(noticeTimer);
  if(!persistent)noticeTimer=setTimeout(()=>target.hidden=true,2400);
 }
+const configWrites=['save','import','profile','restore','previous','safe-mode'];
 function command(cmd,args={}){
  if(!host)return notify(t('offline'),true);
  if(cmd==='status'){
   statusPending=Date.now();
-  if(statusData)args.revision=statusData.revision;
+  if(statusData&&!Object.hasOwn(args,'revision'))args.revision=statusData.revision;
  }
- if(['save','import','profile','restore','previous','safe-mode'].includes(cmd)){
+ if(configWrites.includes(cmd)){
   if(busy)return;
   busy=true;
   byId('shell').inert=true;
@@ -81,6 +82,8 @@ function command(cmd,args={}){
 }
 function accept(data){
  baseline=data.config;
+ if(!matchesRelease(releaseInfo,baseline.updates))clearRelease();
+ else if(baseline.updates.notifications===false)hideUpdate();
  config=clone(baseline);
  revision=data.revision;
  historyBack=[];historyNext=[];dirty=false;command('dirty',{value:false});
@@ -110,7 +113,7 @@ function receive({ok,cmd,data,error,op}){
  if(cmd==='progress')return progress(data.progress,data.total,data.phase);
  if(cmd==='service')return handleService(op,ok,data,error);
  if(cmd==='status')statusPending=0;
- if(['save','import','profile','restore','previous','safe-mode'].includes(cmd)){
+ if(configWrites.includes(cmd)){
   busy=false;
   byId('shell').inert=false;
   document.querySelector('aside').inert=false;
@@ -123,6 +126,9 @@ function receive({ok,cmd,data,error,op}){
   if(!statusData)main.textContent=t('offline');
   if(cmd==='startup')render();
   return notify(t('error')+' · '+error);
+ }
+ if(cmd==='preview-import'&&(!importFile||dirty||data.revision!==importFile.revision)){
+  importFile=null;return notify(t('conflict'));
  }
  if(['analyze','conflicts','closing','validate-profile','history','preview-import'].includes(cmd))return handleTools(cmd,data);
  if(cmd==='record'){
@@ -143,10 +149,12 @@ function receive({ok,cmd,data,error,op}){
  data.config.updates??={repo:'',beta:false,auto:false,sync:false};
  const first=!statusData;
  startExtras(data,first);
- const refresh=first||layoutFingerprint(data)!==layoutFingerprint(statusData);
+ const layout=layoutFingerprint(data);
+ const refresh=first||layout!==lastLayout||!!data.packs;
+ lastLayout=layout;
  const changed=!first&&data.revision!==statusData.revision;
  statusData=data;
- if(first||cmd==='safe-mode'||cmd==='previous'||cmd==='save'||cmd==='import'||cmd==='profile'||cmd==='restore'||(changed&&!dirty&&!drag)){
+ if(first||configWrites.includes(cmd)||(changed&&!dirty&&!drag)){
   accept(data);render();
   if(cmd==='save'||cmd==='import')notify(t('saved'));
  }else{
@@ -197,6 +205,8 @@ function render(){
  byId('head').innerHTML='<h1>'+t(route)+'</h1><div class="row">'+(isProfileRoute()?'<button class="pill hide-sm" data-act="go:profiles">'+esc(profile().name)+'</button>':'')+
  button('search','search','flat icon')+tool('detect','rescan')+'</div>';
  main.innerHTML=(statusData.safe?card('<strong>'+t('safe')+'</strong><small>'+t('safeHint')+'</small>'+button('restoreLast','previous','','undo',dirty)):'')+(statusData.locked?card(t('lockGame')):'')+(statusData.shortcut_error?card(t('keyBusy')):'')+({home,area,pen,filters,profiles,settings,diagnostics})[route]();
+ const comparison=byId('comparisonVersion');
+ if(comparison)comparison.textContent=stressBefore.version;
  actions();live();progress(0,0);
  if(focusArea&&(focusPath||focusAction)){
   const selector=focusPath?'[data-path="'+CSS.escape(focusPath)+'"]':'[data-act="'+CSS.escape(focusAction)+'"]';
@@ -454,12 +464,13 @@ function settings(){
  return card('<div class="grid">'+select('language','language',config.language,[['auto',t('auto')],...Object.entries(localeNames)])+
  select('theme','theme',config.theme,['system','light','dark'].map(k=>[k,t(k)]))+'</div><hr>'+
  select('access','level',config.diagnostic?'diagnostic':config.advanced?'advanced':'basic',[['basic',t('basic')],['advanced',t('advanced')],['diagnostic',t('diagnostics')]])+
- (config.advanced?toggle('sync','updates.sync',config.updates.sync)+toggle('lockGame','lock_game',!!config.lock_game)+toggle('hotkeys','hotkeys',!!config.hotkeys)+'<small>Ctrl + Alt + 1–9 · '+t('profiles')+'　Ctrl + Alt + P · '+t('tray_pause')+'</small>':'')+toggle('startup','startup',statusData.startup))+
+ (config.advanced?toggle('lockGame','lock_game',!!config.lock_game)+toggle('hotkeys','hotkeys',!!config.hotkeys)+'<small>Ctrl + Alt + 1–9 · '+t('profiles')+'　Ctrl + Alt + P · '+t('tray_pause')+'</small>':'')+toggle('startup','startup',statusData.startup))+
  updateCard()+recoveryCard()+card('<div class="split"><h2>Tabbi '+esc(statusData.version)+'</h2>'+button('setup','start','', 'next')+'</div>');
 }
 function diagnostics(){
- if(!config.diagnostic&&!sessionDiagnostics)return card(heading(t('diagnostics'))+'<small>'+t('measureHelp')+'</small><div class="buttons">'+button('openDiag','analyzer','primary','diagnostics')+button('diagnostics','export','','export')+'</div>');
- return deviceChoice()+conflictCard()+card(heading(t('diagnostics'),button('diagnostics','export','', 'export'))+
+ const actions=button('diagnostics','export','','export')+button('reportInfo','shareReport','','diagnostics',!!serviceBusy);
+ if(!config.diagnostic&&!sessionDiagnostics)return card(heading(t('diagnostics'))+'<small>'+t('measureHelp')+'</small><div class="buttons">'+button('openDiag','analyzer','primary','diagnostics')+actions+'</div>');
+ return deviceChoice()+conflictCard()+card(heading(t('diagnostics'))+'<div class="buttons">'+actions+'</div>'+
  '<div class="grid3"><div>HID · '+countDevices(statusData.hid_count)+'</div><div>'+t('models')+' · '+number(statusData.models)+'</div><div>'+t('display')+' · '+number(statusData.monitors.length)+'</div></div>'+button('scan','drivers'))+probeCard()+
  (!statusData.devices.length?card(heading(t('no'),button('detect','rescan'))+'<p>'+t('hint')+'</p>'):'')+
  (card(heading('HID · JSON')+'<div class="buttons">'+button('editor','editor','','add',statusData.config.enabled)+button('record','capture','','export',!device())+'</div>'+(statusData.config.enabled?'<p>'+t('disable')+'</p>':'')))+stressCard()+
@@ -567,7 +578,8 @@ function convert(commit=true){
 }
 function wizard(step){
  const body=step===1?'<div class="wizard-art">'+byId('tablet-art').innerHTML.replace(/\b(edge|body|screen|pen|ink|shade)\b/g,'wizard-$1')+'</div><div id="wizard-status">'+wizardStatus()+'</div><p>'+t('help')+'</p>':step===2?chooseProfile()+modeOptions()+monitorChoice():
- '<p>'+esc(profile().name)+' · '+t(profile().mode)+'</p><p>'+t('hint')+'</p>'+toggle('enabled','enabled',config.enabled);
+ '<p>'+esc(profile().name)+' · '+t(profile().mode)+'</p><p>'+t('hint')+'</p>'+toggle('enabled','enabled',config.enabled)+
+  '<hr><small>'+esc(t('githubChecks'))+'</small>'+networkOptions(config.updates);
  dialog(t('start')+' · '+step+'/3','<div class="progress"><div style="width:'+step*100/3+'%"></div></div>'+body+
  '<div class="split">'+(step===1?button('detect','rescan'):button('wizard:'+(step-1),'back','flat'))+
  (step===3?button('finish','done','primary','apply'):button('wizard:'+(step+1),'next','primary'))+'</div>');
@@ -675,10 +687,10 @@ function dispatch(action){
    config.profiles.splice(config.profiles.indexOf(p),1);
    config.active=config.profiles[0].name;
   });
-  case 'import':byId('file').click();return;
+  case 'import':if(dirty)return notify(t('saveFirst'));byId('file').click();return;
   case 'confirm':{
-   const text=importFile;
-   modal.close();if(text)command('import',{text});return;
+   const preview=importFile;
+   modal.close();if(preview)command('import',preview);return;
   }
   default:return toolAction(cmd,arg,i);
  }
@@ -717,7 +729,7 @@ async function loadFile(file){
  try{
   if(!file.size||file.size>512*1024)throw Error('512 KiB');
   const text=await file.text();JSON.parse(text);
-  importFile=text;
+  importFile={text,revision};
   command('preview-import',{text});
  }catch{notify(t('invalid')+' · JSON ≤ 512 KiB')}
 }
@@ -784,7 +796,8 @@ document.addEventListener('change',e=>{
  }
  if(path==='level'){sessionDiagnostics=false;return edit(()=>{config.diagnostic=value==='diagnostic';config.advanced=value!=='basic'})}
  if(path==='updates.beta')value=value==='true';
- if(path.startsWith('updates.')){releaseInfo=null;downloaded='';hideUpdate()}
+ if(path==='updates.repo'||path==='updates.beta')clearRelease();
+ if(path==='updates.notifications'&&!value)hideUpdate();
  if(path==='startup')return command('startup',{enabled:value});
  if(path==='selected'){stopProbe();analysis=null;selected=Number(value);render();return}
  if(path==='p.name'){
@@ -812,6 +825,7 @@ document.addEventListener('change',e=>{
  if(route==='profiles'&&dirty){
   for(const a of ['import','export','history'])main.querySelector('[data-act="'+a+'"]').disabled=true;
  }
+ if(modal.open&&path.startsWith('updates.'))return;
  if(path.startsWith('updates.')||['language','theme','active','p.device','p.monitor','p.name','p.competitive','advanced','auto_profile','p.app'].includes(path)){
   render();
   if(modal.open)wizard(2);

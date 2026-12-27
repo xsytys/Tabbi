@@ -13,7 +13,7 @@ use std::{
 };
 use windows_sys::{
     Win32::{
-        Devices::{DeviceAndDriverInstallation::*, HumanInterfaceDevice::*},
+        Devices::{DeviceAndDriverInstallation::*, HumanInterfaceDevice::*, Properties::*},
         Foundation::*,
         Storage::FileSystem::*,
         System::{IO::*, Threading::*},
@@ -85,7 +85,7 @@ fn caps(h: &Handle, path: String) -> Result<Endpoint> {
         };
         let mut data = 0;
         let mut c = HIDP_CAPS::default();
-        if !HidD_GetAttributes(h.0, &mut a) || !HidD_GetPreparsedData(h.0, &mut data) {
+        if HidD_GetAttributes(h.0, &mut a) == 0 || HidD_GetPreparsedData(h.0, &mut data) == 0 {
             return Err(error());
         }
         let result = HidP_GetCaps(data, &mut c);
@@ -110,15 +110,15 @@ fn caps(h: &Handle, path: String) -> Result<Endpoint> {
 fn indexed(h: &Handle, i: u8) -> Option<String> {
     let mut buf = [0u16; 256];
     // SAFETY: the byte count matches the UTF-16 output buffer.
-    unsafe {
+    let ok = unsafe {
         HidD_GetIndexedString(
             h.0,
             i.into(),
             buf.as_mut_ptr().cast(),
             size_of_val(&buf) as u32,
         )
-    }
-    .then(|| {
+    };
+    (ok != 0).then(|| {
         String::from_utf16_lossy(&buf)
             .trim_end_matches('\0')
             .to_owned()
@@ -130,6 +130,7 @@ pub struct Found {
     pub model: usize,
     pub id: Identifier,
     pub aux: bool,
+    pub pen_path: Option<String>,
 }
 pub fn detect(paths: &[String], db: &[Model]) -> Vec<Found> {
     let mut selected = vec![];
@@ -159,6 +160,7 @@ pub fn detect(paths: &[String], db: &[Model]) -> Vec<Found> {
                                 model,
                                 id: id.clone(),
                                 aux,
+                                pen_path: None,
                             },
                         ));
                     }
@@ -170,13 +172,127 @@ pub fn detect(paths: &[String], db: &[Model]) -> Vec<Found> {
             selected.push(f)
         }
     }
-    let pens: Vec<_> = selected
-        .iter()
-        .filter(|s| !s.aux)
-        .map(|s| s.model)
-        .collect();
-    selected.retain(|f| !f.aux || pens.contains(&f.model));
+    pair_interfaces(&mut selected, container_id);
     selected
+}
+
+// The model alone is ambiguous when two copies of a tablet are connected.
+// Device container IDs are used only during discovery and never leave the daemon.
+fn pair_interfaces(found: &mut Vec<Found>, mut container: impl FnMut(&str) -> Option<u128>) {
+    let mut pens: HashMap<usize, Vec<(String, Option<u128>)>> = HashMap::new();
+    for pen in found.iter().filter(|f| !f.aux) {
+        pens.entry(pen.model)
+            .or_default()
+            .push((pen.path.clone(), None));
+    }
+    for group in pens.values_mut().filter(|group| group.len() > 1) {
+        for (path, id) in group {
+            *id = container(path);
+        }
+    }
+    found.retain_mut(|f| {
+        if !f.aux {
+            return true;
+        }
+        let Some(group) = pens.get(&f.model) else {
+            return false;
+        };
+        let path = if let [(path, _)] = group.as_slice() {
+            path
+        } else {
+            let Some(id) = container(&f.path) else {
+                return false;
+            };
+            let mut matching = group.iter().filter(|(_, key)| *key == Some(id));
+            let Some((path, _)) = matching.next() else {
+                return false;
+            };
+            if matching.next().is_some() {
+                return false;
+            }
+            path
+        };
+        f.pen_path = Some(path.clone());
+        true
+    });
+}
+fn container_id(path: &str) -> Option<u128> {
+    let mut instance = [0u16; 256];
+    let mut ty = 0;
+    let mut len = size_of_val(&instance) as u32;
+    let mut node = 0;
+    let mut id = 0u128;
+    // SAFETY: CM writes into live, aligned buffers with byte capacities. Validate the
+    // property type, length and NUL before passing the instance to the next call.
+    unsafe {
+        if CM_Get_Device_Interface_PropertyW(
+            wide(path).as_ptr(),
+            &DEVPKEY_Device_InstanceId,
+            &mut ty,
+            instance.as_mut_ptr().cast(),
+            &mut len,
+            0,
+        ) != CR_SUCCESS
+            || ty != DEVPROP_TYPE_STRING
+            || len < 4
+            || !len.is_multiple_of(2)
+            || len as usize > size_of_val(&instance)
+            || instance[0] == 0
+            || instance[len as usize / 2 - 1] != 0
+            || CM_Locate_DevNodeW(&mut node, instance.as_ptr(), 0) != CR_SUCCESS
+        {
+            return None;
+        }
+        len = size_of_val(&id) as u32;
+        if CM_Get_DevNode_PropertyW(
+            node,
+            &DEVPKEY_Device_ContainerId,
+            &mut ty,
+            (&raw mut id).cast(),
+            &mut len,
+            0,
+        ) != CR_SUCCESS
+            || ty != DEVPROP_TYPE_GUID
+            || len != 16
+            || id == 0
+        {
+            return None;
+        }
+    }
+    Some(id)
+}
+#[test]
+fn separate_identical_tablets_and_skip_ambiguous_pads() {
+    let id = crate::catalog::catalog()[0].digitizer_identifiers[0].clone();
+    let endpoint = |path: &str, aux| Found {
+        path: path.into(),
+        model: 0,
+        id: id.clone(),
+        aux,
+        pen_path: None,
+    };
+    let mut devices = vec![
+        endpoint("a", false),
+        endpoint("b", false),
+        endpoint("b-pad", true),
+        endpoint("a-pad", true),
+        endpoint("?", true),
+    ];
+    pair_interfaces(&mut devices, |s| match s.as_bytes()[0] {
+        b'a' => Some(1),
+        b'b' => Some(2),
+        _ => None,
+    });
+    assert_eq!(devices.len(), 4);
+    assert_eq!(devices[2].pen_path.as_deref(), Some("b"));
+    assert_eq!(devices[3].pen_path.as_deref(), Some("a"));
+    pair_interfaces(&mut devices, |_| Some(1));
+    assert_eq!(devices.len(), 2);
+    let mut single = vec![endpoint("a", false), endpoint("pad", true)];
+    pair_interfaces(&mut single, |_| {
+        panic!("no container lookup for single model")
+    });
+    assert_eq!(single[1].pen_path.as_deref(), Some("a"));
 }
 /// One manual-reset cancellation event per reader. The atomic covers reads
 /// satisfied synchronously, without adding a wait syscall to the ready path.
@@ -263,7 +379,7 @@ pub fn run(
                 return Ok(());
             }
             // SAFETY: validated feature size includes the report ID. Synchronous call.
-            if !unsafe { HidD_SetFeature(h.0, bytes.as_ptr().cast(), bytes.len() as u32) } {
+            if unsafe { HidD_SetFeature(h.0, bytes.as_ptr().cast(), bytes.len() as u32) } == 0 {
                 return Err(error());
             }
         }
@@ -333,7 +449,13 @@ fn transfer(h: &Handle, event: &Handle, buf: &mut [u8], write: bool, stop: &Stop
             if GetOverlappedResult(h.0, &ov, &mut n, 0) != 0 {
                 return Ok(n as usize);
             }
-            return Err(error());
+            // ERROR_IO_INCOMPLETE must not let the stack buffer escape a pending request.
+            let code = GetLastError();
+            if code == ERROR_IO_INCOMPLETE {
+                CancelIoEx(h.0, &ov);
+                GetOverlappedResult(h.0, &ov, &mut n, 1);
+            }
+            return Err(std::io::Error::from_raw_os_error(code as i32).to_string());
         }
         let failure = if result == WAIT_FAILED {
             Some(error())

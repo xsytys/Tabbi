@@ -1,4 +1,4 @@
-# Совместимость плагинов Tabbi 1.0.0 с Windows x64
+# Совместимость плагинов Tabbi 1.0.1-beta.2 с Windows x64
 
 [Каталог OTD](https://github.com/OpenTabletDriver/Plugin-Repository/tree/b3cb6adb6e3451a42cea86f1e3497a3bd5520065) · [OTD 0.6.8.1](https://github.com/OpenTabletDriver/OpenTabletDriver/tree/f3927ac11146cb7dd5c3b43277d5d1e33e36f6d6) · Windows 10 x64, сборка 19045.
 

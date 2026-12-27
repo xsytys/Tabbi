@@ -61,7 +61,11 @@ fn background(tx: mpsc::Sender<Value>, hwnd: usize, q: Value) {
         TASK_RUNNING.store(false, Ordering::Release);
         let restarting = result.as_ref().is_ok_and(|v| v["restarting"] == true);
         let answer = match result {
-            Ok(data) => json!({"cmd":"service","op":op,"ok":true,"data":data}),
+            Ok(data) => {
+                let mut reply = json!({"cmd":"service","op":op,"ok":true});
+                reply["data"] = data;
+                reply
+            }
             Err(e) => json!({"cmd":"service","op":op,"ok":false,"error":e}),
         };
         deliver(&tx, hwnd, answer);
@@ -78,7 +82,8 @@ fn tray_check() {
         let Ok(cfg) = tabbi::config::Config::load(&tabbi::data_dir()) else {
             return;
         };
-        if !cfg.updates.sync && !cfg.updates.auto
+        if cfg.welcome
+            || (!cfg.updates.sync && !cfg.updates.auto)
             || platform::foreground().eq_ignore_ascii_case("osu!.exe")
             || TASK_RUNNING.swap(true, Ordering::AcqRel)
         {
@@ -252,11 +257,10 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                                 .is_ok_and(|p| p.join(".tabbi-update/previous").is_file())
                         );
                         let history = tabbi::data_dir().join("updates/history.json");
-                        if history.metadata().is_ok_and(|m| m.len() <= 1024 * 1024)
-                            && let Ok(raw) = std::fs::read(history)
+                        if let Ok(raw) = tabbi::read_limited(history, 1 << 20)
                             && let Ok(items) = serde_json::from_slice::<Vec<Value>>(&raw)
                         {
-                            data["releaseHistory"] = json!(items);
+                            data["releaseHistory"] = Value::Array(items);
                         }
                         data["packs"] = json!({"filters":tabbi::maintenance::overlay("filters"),"locales":tabbi::maintenance::overlay("locales")});
                     }
@@ -284,6 +288,25 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
         settings.SetIsStatusBarEnabled(false)?;
         settings.SetAreHostObjectsAllowed(false)?;
         let mut token = 0;
+        web.add_ProcessFailed(
+            &ProcessFailedEventHandler::create(Box::new(move |_, args| {
+                if let Some(args) = args {
+                    let mut reason = COREWEBVIEW2_PROCESS_FAILED_KIND::default();
+                    args.ProcessFailedKind(&mut reason)?;
+                    if !smoke
+                        && matches!(
+                            reason,
+                            COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                                | COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+                        )
+                    {
+                        PostMessageW(h, RECYCLE, 0, 0);
+                    }
+                }
+                Ok(())
+            })),
+            &mut token,
+        )?;
         web.add_NewWindowRequested(
             &NewWindowRequestedEventHandler::create(Box::new(|_, args| {
                 if let Some(a) = args {
@@ -378,11 +401,11 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
                                 | "record"
                                 | "capture"
                                 | "import"
-                        ) && tx.try_send(req.clone()).is_err()
+                        ) && let Err(std::sync::mpsc::TrySendError::Full(req) | std::sync::mpsc::TrySendError::Disconnected(req)) = tx.try_send(req)
                             && let Some(w) = sender
                         {
                             let s =
-                                wide(&json!({"cmd":cmd,"ok":false,"error":"IPC busy"}).to_string());
+                                wide(&json!({"cmd":req["cmd"],"op":req["op"],"ok":false,"error":"IPC busy"}).to_string());
                             w.PostWebMessageAsJson(PCWSTR(s.as_ptr()))?;
                         }
                     }
@@ -392,12 +415,30 @@ fn setup(h: HWND, smoke: bool) -> Res<ICoreWebView2Controller> {
             &mut token,
         )?;
         let html = if smoke {
-            HTML.replace("</body>",r#"<script>chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.models>=361 && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'smoke-ok'}))})</script></body>"#)
+            HTML.replace("</body>",r#"<script nonce="__TABBI_NONCE__">chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.models>=361 && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'smoke-ok'}))})</script></body>"#)
         } else if update_directory().is_some() {
-            HTML.replace("</body>",r#"<script>chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.config && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'update-ready'}))},{once:false})</script></body>"#)
+            HTML.replace("</body>",r#"<script nonce="__TABBI_NONCE__">chrome.webview.addEventListener('message',e=>{if(e.data.ok && e.data.cmd==='status' && e.data.data.config && document.querySelector('#main').children.length) chrome.webview.postMessage(JSON.stringify({cmd:'update-ready'}))},{once:false})</script></body>"#)
         } else {
             HTML.to_owned()
         };
+        use windows_sys::Win32::Security::Cryptography::{
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG, BCryptGenRandom,
+        };
+        let mut nonce = [0u8; 16];
+        // SAFETY: the OS writes exactly the length of our live nonce buffer.
+        if BCryptGenRandom(
+            null_mut(),
+            nonce.as_mut_ptr(),
+            nonce.len() as u32,
+            BCRYPT_USE_SYSTEM_PREFERRED_RNG,
+        ) != 0
+        {
+            return Err("WebView nonce generation failed".into());
+        }
+        let html = html.replace(
+            "__TABBI_NONCE__",
+            &format!("{:032x}", u128::from_le_bytes(nonce)),
+        );
         web.NavigateToString(PCWSTR(wide(&html).as_ptr()))?;
     }
     Ok(ctrl)
@@ -532,7 +573,7 @@ unsafe extern "system" fn wnd(h: HWND, msg: u32, w: WPARAM, l: LPARAM) -> LRESUL
     unsafe {
         match msg {
             WM_SIZE | WM_SHOWWINDOW => resize(h),
-            WM_DPICHANGED => {
+            WM_DPICHANGED if l != 0 => {
                 let r = *(l as *const RECT);
                 SetWindowPos(
                     h,
@@ -654,8 +695,8 @@ fn update_directory() -> Option<std::path::PathBuf> {
     let dir = tabbi::bridge::root().ok()?.join(".tabbi-update");
     (id.len() == 32
         && id.bytes().all(|b| b.is_ascii_hexdigit())
-        && std::fs::read_to_string(dir.join("pending")).ok()? == id)
-        .then(|| dir.join(id))
+        && tabbi::read_limited(dir.join("pending"), 32).ok()? == id.as_bytes())
+    .then(|| dir.join(id))
 }
 
 fn run(smoke: bool) -> Res<()> {
@@ -756,10 +797,13 @@ fn run(smoke: bool) -> Res<()> {
         resize(h);
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, null_mut(), 0, 0) > 0 {
-            if smoke && msg.message == RECYCLE && msg.hwnd == h {
+            if msg.message == RECYCLE && msg.hwnd == h && VIEW.with_borrow(Option::is_some) {
+                if !smoke && RECYCLED.swap(true, Ordering::AcqRel) {
+                    return Err("WebView2 stopped repeatedly. Restart Tabbi.".into());
+                }
                 unload();
                 SMOKE_OK.store(false, Ordering::Release);
-                let c = setup(h, true)?;
+                let c = setup(h, smoke)?;
                 VIEW.with(|slot| slot.replace(Some(c)));
                 resize(h);
                 continue;

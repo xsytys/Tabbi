@@ -8,6 +8,7 @@ param(
  [Parameter(Mandatory)][hashtable]$Assets,
  [Parameter(Mandatory)][long]$Revision,
  [Parameter(Mandatory)][string]$Notes,
+ [switch]$Split,
  [string]$Output='dist/release.p7m'
 )
 $ErrorActionPreference='Stop'
@@ -23,6 +24,13 @@ foreach($key in $Assets.Keys){
 }
 $flavor=if([IO.Path]::GetFileName($Output) -ceq 'release-net10.p7m'){'-net10'}else{''}
 $body=@{flavor=$flavor;format='Tabbi.release.1';protocol=1;target='win-x64';channel=$Channel.ToLowerInvariant();version=$Version;files=$files;notes=$Notes}
+if($Split){
+ if(!$files.app){throw 'The compatibility feed requires the full app'}
+ $body.layout=2
+ $body.components=$files.Clone()
+ $body.components.Remove('app')
+ $body.files=@{app=$files.app}
+}
 $json=[IO.Path]::ChangeExtension($Output,'json')
 if((Test-Path -LiteralPath $json) -or (Test-Path -LiteralPath $Output)){throw 'Output exists'}
 $body | ConvertTo-Json -Depth 5 | Set-Content -LiteralPath $json -Encoding utf8NoBOM

@@ -169,6 +169,7 @@
   "history": "保存履歴",
   "restore": "復元",
   "unmapped": "未対応・変換済み設定を確認",
+  "catalogFallback": "プラグイン一覧のバックアップを表示しています。カタログを同期して更新してください。",
   "catalog": "OTD カタログ",
   "compatibility": "互換性",
   "order": "並べ替え",
@@ -240,7 +241,11 @@
   "basic": "基本",
   "updates": "更新",
   "check": "確認",
+  "noChannel": "このチャンネルの更新ファイルが見つかりません。リポジトリを確認するか、後でもう一度お試しください。",
+  "dataUpdated": "更新をインストールしました。",
+  "restartCatalog": "タブレットのデータベースを更新しました。Tabbi を再起動して読み込んでください。",
   "channel": "チャネル",
+  "githubChecks": "GitHub で更新を確認し、OTD プラグイン一覧を取得できます。どちらも任意です。",
   "automatic": "自動確認",
   "download": "ダウンロード",
   "current": "最新です",
@@ -281,5 +286,11 @@
   "changelog": "変更履歴",
   "noHistory": "更新を確認すると変更内容が表示されます。",
   "verifying": "署名とチェックサムを確認中",
-  "backup": "ファイルと設定をバックアップ中"
+  "backup": "ファイルと設定をバックアップ中",
+  "shareReport": "診断レポート",
+  "reportScope": "バージョンと6つの状態のみを含みます。座標、識別子、ログは含みません。サーバーにはIPアドレスが伝わります。",
+  "reportDisabled": "このビルドでは送信できません。レポートはこのPCにのみ残ります。",
+  "reportConsent": "暗号化したレポートを次の宛先に1回だけ送信する",
+  "reportSend": "レポートを送信",
+  "reportSent": "レポートが受信されました"
 }

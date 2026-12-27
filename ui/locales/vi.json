@@ -169,6 +169,7 @@
   "history": "Lịch sử lưu",
   "restore": "Khôi phục",
   "unmapped": "Kiểm tra mục bỏ qua hoặc đã chuyển đổi",
+  "catalogFallback": "Đang hiển thị danh sách tiện ích dự phòng. Hãy đồng bộ để cập nhật danh mục.",
   "catalog": "Danh mục OTD",
   "compatibility": "Tương thích",
   "order": "Sắp xếp",
@@ -240,7 +241,11 @@
   "basic": "Cơ bản",
   "updates": "Cập nhật",
   "check": "Kiểm tra",
+  "noChannel": "Không tìm thấy tệp cập nhật cho kênh này. Hãy kiểm tra kho mã hoặc thử lại sau.",
+  "dataUpdated": "Đã cài đặt bản cập nhật.",
+  "restartCatalog": "Đã cập nhật cơ sở dữ liệu bảng vẽ. Hãy khởi động lại Tabbi để tải dữ liệu mới.",
   "channel": "Kênh",
+  "githubChecks": "Tabbi có thể kiểm tra bản cập nhật và làm mới danh sách tiện ích OTD từ GitHub. Cả hai đều là tùy chọn.",
   "automatic": "Tự kiểm tra",
   "download": "Tải về",
   "current": "Đã mới nhất",
@@ -281,5 +286,11 @@
   "changelog": "Lịch sử thay đổi",
   "noHistory": "Kiểm tra cập nhật để xem các thay đổi.",
   "verifying": "Đang xác minh chữ ký và mã kiểm tra",
-  "backup": "Đang sao lưu tệp và cài đặt"
+  "backup": "Đang sao lưu tệp và cài đặt",
+  "shareReport": "Báo cáo chẩn đoán",
+  "reportScope": "Chỉ gồm phiên bản và sáu chỉ báo trạng thái. Không có tọa độ, mã định danh hay nhật ký. Máy chủ sẽ thấy địa chỉ IP của bạn.",
+  "reportDisabled": "Bản này không cho phép gửi. Báo cáo chỉ nằm trên máy này.",
+  "reportConsent": "Gửi báo cáo đã mã hóa này một lần đến",
+  "reportSend": "Gửi báo cáo",
+  "reportSent": "Đã nhận báo cáo"
 }

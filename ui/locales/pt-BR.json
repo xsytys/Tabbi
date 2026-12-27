@@ -169,6 +169,7 @@
   "history": "Histórico salvo",
   "restore": "Restaurar",
   "unmapped": "Revise ajustes ignorados ou adaptados",
+  "catalogFallback": "Exibindo uma cópia de segurança da lista de plugins. Sincronize o catálogo para atualizá-lo.",
   "catalog": "Catálogo OTD",
   "compatibility": "Compatibilidade",
   "order": "Ordenar",
@@ -240,7 +241,11 @@
   "basic": "Básico",
   "updates": "Atualizações",
   "check": "Verificar",
+  "noChannel": "Arquivo de atualização não encontrado neste canal. Confira o repositório ou tente novamente mais tarde.",
+  "dataUpdated": "Atualização instalada.",
+  "restartCatalog": "Banco de dados de mesas digitalizadoras atualizado. Reinicie o Tabbi para carregá-lo.",
   "channel": "Canal",
+  "githubChecks": "O Tabbi pode buscar atualizações e atualizar a lista de plugins do OTD no GitHub. Ambas as opções são facultativas.",
   "automatic": "Verificação automática",
   "download": "Baixar",
   "current": "Atualizado",
@@ -281,5 +286,11 @@
   "changelog": "Histórico de alterações",
   "noHistory": "Verifique se há atualizações para ver as novidades.",
   "verifying": "Verificando assinatura e soma de verificação",
-  "backup": "Fazendo backup dos arquivos e das configurações"
+  "backup": "Fazendo backup dos arquivos e das configurações",
+  "shareReport": "Relatório de diagnóstico",
+  "reportScope": "Inclui apenas a versão e seis indicadores. Sem coordenadas, identificadores ou registros. O servidor verá seu endereço IP.",
+  "reportDisabled": "O envio está desativado nesta versão. O relatório fica neste computador.",
+  "reportConsent": "Enviar este relatório criptografado uma única vez para",
+  "reportSend": "Enviar relatório",
+  "reportSent": "Relatório recebido"
 }

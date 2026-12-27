@@ -3,21 +3,14 @@
 use super::{Model, catalog, custom};
 use crate::Result;
 use serde::Deserialize;
-use std::{
-    fs,
-    io::{Read, Write},
-    path::Path,
-};
+use std::{fs, path::Path};
 use windows_sys::Win32::Security::Cryptography::*;
 const MAX: usize = 4 * 1024 * 1024;
 const ACTIVE: &str = "catalog.p7m";
 const BACKUP: &str = "catalog.bak";
 fn read(path: &Path, max: usize) -> Result<Vec<u8>> {
-    let mut bytes = Vec::new();
-    fs::File::open(path)
-        .and_then(|f| f.take(max as u64 + 1).read_to_end(&mut bytes))
-        .map_err(|e| format!("{} · {e}", path.display()))?;
-    if bytes.is_empty() || bytes.len() > max {
+    let bytes = crate::read_limited(path, max).map_err(|e| format!("{} · {e}", path.display()))?;
+    if bytes.is_empty() {
         return Err("catalog size".into());
     }
     Ok(bytes)
@@ -43,13 +36,14 @@ pub(crate) fn verify(blob: &[u8], pin: &[u8]) -> Result<Vec<u8>> {
             &mut size,
             &mut signer,
         ) == 0
-            || signer.is_null()
         {
             return Err("catalog signature".into());
         }
-        let trusted = (*signer).cbCertEncoded as usize == pin.len()
-            && !(*signer).pbCertEncoded.is_null()
-            && std::slice::from_raw_parts((*signer).pbCertEncoded, pin.len()) == pin;
+        let certificate = signer.as_ref().ok_or("missing catalog signer")?;
+        let trusted = !pin.is_empty()
+            && certificate.cbCertEncoded as usize == pin.len()
+            && !certificate.pbCertEncoded.is_null()
+            && std::slice::from_raw_parts(certificate.pbCertEncoded, pin.len()) == pin;
         CertFreeCertificateContext(signer);
         if !trusted {
             return Err("catalog publisher".into());
@@ -109,13 +103,7 @@ fn decode(dir: &Path, bytes: &[u8]) -> Result<(u64, Vec<Model>)> {
     Ok((bundle.revision, db))
 }
 fn replace(path: &Path, data: &[u8]) -> Result<()> {
-    let tmp = path.with_extension("pending");
-    let mut f = fs::File::create(&tmp).map_err(|e| e.to_string())?;
-    f.write_all(data)
-        .and_then(|_| f.sync_all())
-        .map_err(|e| e.to_string())?;
-    drop(f);
-    fs::rename(tmp, path).map_err(|e| e.to_string())
+    crate::config::replace_file(path, data).map_err(|e| e.to_string())
 }
 pub fn load(dir: &Path) -> (Vec<Model>, Option<String>) {
     let active = dir.join(ACTIVE);

@@ -46,7 +46,7 @@ New-Item "$work/app/data" -ItemType Directory -Force|Out-Null
 $result=& "$work/app/tabbi-cli.exe" catalog-install $files.catalog
 if($LASTEXITCODE -or $result -ne "$Revision"){throw 'Catalog validation'}
 $notes=((Get-Content CHANGELOG.md -Raw) -split '(?m)^# ',3)[1].Trim() -replace '\A[^\r\n]+', $Version
-& "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Output "$out/release.p7m"
+& "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Split -Output "$out/release.p7m"
 $netZip="$prefix-Portable-Net10-x64.zip"
 if(Test-Path $netZip){
  $files.app=$netZip
@@ -55,7 +55,7 @@ if(Test-Path $netZip){
  Copy-Item "$work/net/Tabbi.Service.exe" "$work/host" -Force
  Copy-Item "$work/net/licenses/Tabbi-host.txt" "$work/host/licenses" -Force
  [IO.Compression.ZipFile]::CreateFromDirectory("$work/host",$files.host)
- & "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Output "$out/release-net10.p7m"
+ & "$PSScriptRoot/release-manifest.ps1" -Certificate $Certificate -Version $Version -Revision $Revision -Notes $notes -Channel $channel -Assets $files -Split -Output "$out/release-net10.p7m"
 }
 [IO.File]::WriteAllBytes("$out/publisher.cer",$Certificate.RawData)
 Copy-Item "$out/release.json" "$out/update-manifest.json"

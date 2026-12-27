@@ -1,5 +1,6 @@
 use crate::Result;
-use base64::{Engine, engine::general_purpose::STANDARD};
+use crate::STANDARD;
+use base64::Engine;
 use serde_json::Value;
 fn protect(mut input: Vec<u8>, seal: bool) -> Result<Vec<u8>> {
     use std::ptr::{null, null_mut};
@@ -310,6 +311,33 @@ fn valid_area(a: Rect, tablet: bool) -> bool {
         && ((a.w == 0. && a.h == 0.)
             || ((0.001..=max).contains(&a.w) && (0.001..=max).contains(&a.h)))
 }
+pub(crate) fn replace_file(path: &std::path::Path, data: &[u8]) -> std::io::Result<()> {
+    use std::sync::atomic::{AtomicU64, Ordering};
+    static NEXT: AtomicU64 = AtomicU64::new(0);
+    // Never truncate an existing path, including a stale hard link. Replace
+    // the destination atomically only after the new contents reach disk.
+    let mut tmp;
+    let mut retries = 16;
+    let mut file = loop {
+        tmp = path.with_extension(format!(
+            "{}.{}.tmp",
+            std::process::id(),
+            NEXT.fetch_add(1, Ordering::Relaxed)
+        ));
+        match fs::File::create_new(&tmp) {
+            Ok(f) => break f,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && retries > 0 => retries -= 1,
+            Err(e) => return Err(e),
+        }
+    };
+    let written = file.write_all(data).and_then(|_| file.sync_all());
+    drop(file);
+    let result = written.and_then(|_| fs::rename(&tmp, path));
+    if result.is_err() {
+        let _ = fs::remove_file(tmp);
+    }
+    result
+}
 impl Config {
     // Retire only the untouched, inactive preset. A customized or selected
     // profile becomes an ordinary profile with its bindings and area intact.
@@ -563,14 +591,10 @@ impl Config {
         let write = || -> std::io::Result<()> {
             fs::create_dir_all(dir)?;
             let dest = dir.join("settings.json");
-            let tmp = dir.join("settings.new");
-            let mut f = fs::File::create(&tmp)?;
-            f.write_all(&data)?;
-            f.sync_all()?;
-            drop(f);
-            if read(&dest).is_ok() {
-                fs::copy(&dest, dir.join("backup.new"))?;
-                fs::rename(dir.join("backup.new"), dir.join("settings.bak"))?;
+            if let Ok(previous) = crate::read_limited(&dest, 1 << 20)
+                && decode_settings(&previous).is_ok()
+            {
+                replace_file(&dir.join("settings.bak"), &previous)?;
                 // Optional snapshots must never prevent an emergency pause.
                 let folder = dir.join("history");
                 let id = std::time::SystemTime::now()
@@ -578,15 +602,14 @@ impl Config {
                     .unwrap_or_default()
                     .as_micros();
                 if fs::create_dir_all(&folder).is_ok()
-                    && fs::copy(&dest, folder.join("pending")).is_ok()
-                    && fs::rename(folder.join("pending"), folder.join(format!("{id}.json"))).is_ok()
+                    && replace_file(&folder.join(format!("{id}.json")), &previous).is_ok()
                 {
                     for old in Self::history(dir).into_iter().skip(12) {
                         let _ = fs::remove_file(folder.join(format!("{old}.json")));
                     }
                 }
             }
-            fs::rename(tmp, dest)
+            replace_file(&dest, &data)
         };
         write().map_err(|e| e.to_string())
     }
@@ -619,11 +642,10 @@ impl Config {
     }
 }
 fn read(path: &Path) -> Result<Config> {
-    if fs::metadata(path).map_err(|e| e.to_string())?.len() > 1024 * 1024 {
-        return Err("1 MiB".into());
-    }
-    let buf = fs::read(path).map_err(|e| e.to_string())?;
-    let mut stored: Value = serde_json::from_slice(&buf).map_err(|e| e.to_string())?;
+    decode_settings(&crate::read_limited(path, 1 << 20)?)
+}
+fn decode_settings(buf: &[u8]) -> Result<Config> {
+    let mut stored: Value = serde_json::from_slice(buf).map_err(|e| e.to_string())?;
     let mut locked = false;
     for p in stored["profiles"].as_array_mut().ok_or("profiles")? {
         if let Some(encoded) = p.get("extensions_dpapi") {
@@ -652,6 +674,19 @@ fn read(path: &Path) -> Result<Config> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn stale_temp_links_are_not_overwritten() {
+        let dir = std::env::temp_dir().join(format!("tabbi-links-{}", std::process::id()));
+        fs::create_dir(&dir).unwrap();
+        let other = dir.join("keep");
+        fs::write(&other, b"untouched").unwrap();
+        fs::hard_link(&other, dir.join("settings.new")).unwrap();
+        fs::hard_link(&other, dir.join("backup.new")).unwrap();
+        Config::default().save(&dir).unwrap();
+        Config::default().save(&dir).unwrap();
+        assert_eq!(fs::read(other).unwrap(), b"untouched");
+        fs::remove_dir_all(dir).unwrap();
+    }
     #[test]
     fn recover() {
         let dir = std::env::temp_dir().join(format!("tabbi-test-{}", std::process::id()));

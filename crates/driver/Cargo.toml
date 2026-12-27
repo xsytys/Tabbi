@@ -1,7 +1,7 @@
 [package]
 publish = false
 name = "tabbi"
-version = "1.0.1-beta.1"
+version = "1.0.1-beta.2"
 edition = "2024"
 license = "LGPL-3.0-only"
 [dependencies]
@@ -11,7 +11,7 @@ serde.workspace=true
 serde_json.workspace=true
 windows-sys.workspace=true
 regex={version="1",default-features=false,features=["std","perf","unicode-perl"]}
-base64="0.22"
+base64="0.23.1"
 [build-dependencies]
 serde_json.workspace=true
 

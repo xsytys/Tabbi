@@ -2,6 +2,8 @@
 
 ## Русский
 
+В beta.2 на третьем шаге можно отключить проверку обновлений и синхронизацию каталога OTD. Эти параметры также доступны в основных настройках. Если локальный каталог повреждён, менеджер покажет резервный список и предложит обновить его.
+
 1. Подключите планшет по USB. В мастере выберите профиль, режим вывода и экран. Закройте другие программы управления планшетом. Включайте ввод пером только когда готовы управлять системным указателем.
 2. В разделе «Рабочая область» перемещайте прямоугольник мышью, изменяйте размер за края и углы, вращайте за верхнюю ручку. X и Y задают центр относительно начала координат. Для экрана это физические пиксели общего рабочего стола, поэтому координаты могут быть отрицательными. Нулевые ширина и высота означают всю поверхность. При сохранении пропорций пунктир показывает фактическую область планшета.
 3. «Единицы устройства» переводят границы X1, X2, Y1, Y2 в миллиметры по данным подключённой модели. Используйте значения от 0 до MaxX и MaxY. Проприетарные шкалы производителя могут отличаться. Для калибровки выключите ввод, примените настройки и поочерёдно прижмите перо к противоположным углам. На каждом углу задержитесь хотя бы на полсекунды. На моделях без отчётов в этом режиме используйте числовой ввод.
@@ -21,6 +23,8 @@
 Для сопоставления версий приостановите ввод, запустите нагрузочный тест и экспортируйте JSON. Во второй версии запустите тот же тест и выберите «Сравнить». Сверяйте контрольную сумму и условия нагрузки. Тест использует 524288 синтетических отчётов CTL-472 в памяти. Системные события не создаются. Общая диагностика содержит итоги последнего замера и теста без полной траектории.
 
 ## English
+
+In beta.2, setup step three lets you turn off update checks and OTD catalog sync. Both switches are also in basic settings. When the local plugin list is damaged the manager shows a backup and suggests a refresh.
 
 1. Connect the tablet via USB. Choose a profile, mode and screen in the setup wizard. Close other tablet drivers before enabling system input.
 2. Drag the rectangle, resize from any edge or corner and rotate with the top handle. X and Y describe its center. Screen units are physical desktop pixels, including negative positions. Zero width and height select the entire surface. With aspect lock, the dashed rectangle previews the effective tablet area.
@@ -52,6 +56,8 @@
 - В «Профилях» код TB1 переносит один профиль без имени приложения и привязки к устройству. Сверьте кнопки и примените изменения. История хранит 12 предыдущих сохранений, восстановление приостанавливает ввод. Глобальные клавиши включаются в настройках. Ctrl+Alt+1…9 выбирают профиль, Ctrl+Alt+P ставит ввод на паузу. Блокировка действует при активном osu!.exe. Пауза остаётся доступной.
 
 ## Development
+
+The [diagnostic report](../PRIVACY.md) previews only the version, schema and six status flags. This build has no destination. Local export and recording remain separate.
 
 The Rust host embeds the local HTML, stylesheet, script and ten dictionaries. A restrictive content security policy blocks network resources. User-supplied names and log text are escaped. Driver errors retain the original diagnostic text. The UI polls status at 1 Hz, or up to 10 Hz during the pen test and calibration. Hidden documents stop polling. A stale revision blocks Save and preserves pending edits until the user discards them.
 
