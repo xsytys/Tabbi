@@ -4,14 +4,38 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    groups:
+      windows-bindings:
+        patterns: ["windows", "windows-core", "windows-sys", "webview2-com*"]
+      rust-patches:
+        patterns: ["*"]
+        update-types: [patch]
+    # webview2-com 0.39 uses the 0.62 COM family. Review migrations together.
+    ignore:
+      - dependency-name: windows
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
   - package-ecosystem: nuget
-    directories: ["/service", "/tests/managed"]
+    directory: /
     schedule:
       interval: weekly
+    groups:
+      managed-runtime:
+        patterns: ["Microsoft.Extensions.*", "System.Security.Cryptography.*", "StreamJsonRpc"]
+        update-types: [minor, patch]
+    # The shipped service and the OTD tests target .NET 10. Review runtime upgrades separately.
+    ignore:
+      - dependency-name: Microsoft.Extensions.DependencyInjection
+        update-types: ["version-update:semver-major"]
+      - dependency-name: System.Security.Cryptography.*
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:
       interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch]
   - package-ecosystem: npm
     directory: /tests/browser
     schedule:
