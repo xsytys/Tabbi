@@ -55,7 +55,11 @@ fn press(k: u16, down: bool) -> Result<()> {
 // Shared pen/pad bindings need ordered OS transitions. A count alone can
 // send a stale release after another reader has already pressed the key.
 static HOLDERS: [Mutex<u32>; 256] = [const { Mutex::new(0) }; 256];
-fn transition(holders: &Mutex<u32>, down: bool, send: impl FnOnce() -> Result<()>) -> Result<()> {
+fn transition(
+    holders: &Mutex<u32>,
+    down: bool,
+    mut send: impl FnMut() -> Result<()>,
+) -> Result<()> {
     let mut count = holders.lock().unwrap_or_else(|e| e.into_inner());
     if down {
         if *count == 0 {
@@ -63,9 +67,11 @@ fn transition(holders: &Mutex<u32>, down: bool, send: impl FnOnce() -> Result<()
         }
         *count += 1;
     } else {
-        *count -= 1;
+        *count = count.checked_sub(1).ok_or("Unbalanced release")?;
         if *count == 0 {
-            send()?;
+            // A failed single-event SendInput inserted nothing. Retry only the
+            // last release, under the same lock, before a new holder can press.
+            send().or_else(|_| send())?;
         }
     }
     Ok(())
@@ -358,6 +364,19 @@ fn shared_bindings_keep_transitions_and_failures_ordered() {
         .unwrap();
     }
     assert_eq!(events, [true, false, true, false]);
+    transition(&n, true, || Ok(())).unwrap();
+    let mut attempts = 0;
+    transition(&n, false, || {
+        attempts += 1;
+        if attempts == 1 {
+            Err("busy".into())
+        } else {
+            Ok(())
+        }
+    })
+    .unwrap();
+    assert_eq!(attempts, 2);
+    assert!(transition(&n, false, || panic!("unbalanced release")).is_err());
     assert_eq!(*n.lock().unwrap(), 0);
 }
 #[test]

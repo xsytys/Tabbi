@@ -662,7 +662,7 @@ impl Daemon {
             if let Some(a) = self
                 .workers
                 .iter()
-                .find(|a| a.found.aux && a.found.model == w.found.model)
+                .find(|a| a.found.aux && a.found.pen_path.as_deref() == Some(w.found.path.as_str()))
             {
                 // An auxiliary interface contributes only its buttons and error.
                 d["aux"] = json!(a.stats.preview.aux.load(Ordering::Acquire));
@@ -1033,6 +1033,7 @@ mod tests {
             model: 0,
             id: model.digitizer_identifiers[0].clone(),
             aux: false,
+            pen_path: None,
         };
         let now = Instant::now();
         Daemon {
@@ -1076,6 +1077,7 @@ mod tests {
         d.workers.push(offline_worker(&d, Arc::default()));
         let mut aux = offline_worker(&d, Arc::default());
         aux.found.aux = true;
+        aux.found.pen_path = Some(d.found[0].path.clone());
         aux.stats.preview.publish(1, Pen::default(), 42);
         aux.stats.sample.lock().unwrap().error = "aux disconnected".into();
         d.workers.push(aux);

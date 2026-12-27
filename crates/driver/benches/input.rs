@@ -174,6 +174,7 @@ mod driver {
             model: 0,
             id: model.digitizer_identifiers[0].clone(),
             aux: false,
+            pen_path: None,
         };
         let stats = Stats::default();
         if crate::CASE.get().starts_with("probe") {
