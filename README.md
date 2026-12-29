@@ -1,77 +1,109 @@
 ![Tabbi](docs/images/banner.svg)
 
-# Tabbi · Windows 10 & 11 x64
+# Tabbi for Windows 10 and 11 x64
 
 **English** · [Русский](README.ru.md) · [Deutsch](docs/i18n/README.de.md) · [Español](docs/i18n/README.es.md) · [Français](docs/i18n/README.fr.md) · [Português (Brasil)](docs/i18n/README.pt-BR.md) · [简体中文](docs/i18n/README.zh-CN.md) · [日本語](docs/i18n/README.ja.md) · [한국어](docs/i18n/README.ko.md) · [Tiếng Việt](docs/i18n/README.vi.md)
 
-[![Windows x64](https://github.com/xsytys/Tabbi/actions/workflows/windows.yml/badge.svg)](https://github.com/xsytys/Tabbi/actions/workflows/windows.yml) · **Preview [1.0.1-beta.1](CHANGELOG.md)** · [LGPL v3](LICENSE)
+Tabbi is an open-source driver for pen tablets. Use a small area for osu! and the whole surface for pressure-sensitive drawing. Save each setup as a profile and [link it to an app](docs/guide/HOWTO.md#switch) to switch automatically.
 
-Tabbi is an independent, open-source driver for pen tablets, written in Rust. You can use the same tablet for drawing, playing osu! and working across multiple monitors. Save a profile for each task and switch from the Windows tray.
+**[Download the Windows x64 installer · 1.0.1-beta.1](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
 
-## Download Tabbi · Windows x64 · Beta
+[First run](#first-run) · [User guide](docs/GUIDE.md) · [Setup examples](docs/guide/HOWTO.md) · [Troubleshooting](docs/guide/TROUBLESHOOTING.md) · [Tablet support](COMPATIBILITY.md)
 
-**[Recommended installer (1.0.1-beta.1)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe)**
+## Choose a download
 
-[Portable ZIP](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) · [Portable ZIP (.NET 10 x64)](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) · [Release notes](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1)
+| File | When to use it |
+| --- | --- |
+| [Setup](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Setup-x64.exe) | Start here for a regular installation. Setup installs for your account and creates a shortcut. |
+| [Portable](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-x64.zip) | Keep your settings beside the app. Extract the entire ZIP into a folder you can write to. |
+| [Portable Net10](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/Tabbi-1.0.1-beta.1-Portable-Net10-x64.zip) | The smallest download. Choose it if you already have the [.NET 10 x64 runtime](https://dotnet.microsoft.com/download/dotnet/10.0) installed. |
 
-[Tablet support](COMPATIBILITY.md) · [Tested OTD plugins](PLUGIN_COMPATIBILITY.md) · [Build from source](CONTRIBUTING.md) · [Privacy](PRIVACY.md)
+Setup and regular Portable include .NET. All editions need the [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/) for the settings window. Windows Ink needs Windows 10 version 1809 or later and a drawing app that supports it.
 
-## One tablet, different ways to use it
+The executables have no Authenticode signature. Before you run one, compare the SHA-256 of your download with the [checksums](https://github.com/xsytys/Tabbi/releases/download/v1.0.1-beta.1/SHA256SUMS.txt) for [beta.1](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1).
 
-- **Playing osu!** Start with a small area mapped to your game display. The Competitive preset starts with no filters. Turning Competitive mode on in your own profile keeps your area, bindings and filters. It refreshes the preview less often while processing every pen report.
-- **Drawing** Choose Draw for Windows Ink. If a light stroke comes out too heavy, adjust the pressure curve and try again in a blank document. Ink requires Windows 10 version 1809 or later and a compatible drawing app.
-- **Using two displays** Assign just the drawing screen to your pen. Matching the aspect ratio keeps circles from turning into ovals. You can also use relative movement like a mouse.
-
-## A look inside
-
-| Overview | Screen mapping |
-|---|---|
-| ![The home page with output paused](docs/images/home-en.png) | ![Selecting an area across two screens](docs/images/area-en.png) |
-
-These captures show the actual interface using test data for two displays with no tablet attached.
-
-## Which file should I download?
-
-| File | Choose it if… |
-|---|---|
-| **Setup** | You want a shortcut and a normal Windows uninstall option. Installs for your user account. |
-| **Portable** | You want to keep Tabbi and its settings together. Extract the entire ZIP into a writable folder. |
-| **Portable Net10** | You already have the system-wide [.NET 10 x64 runtime](https://dotnet.microsoft.com/download/dotnet/10.0). This smaller download uses it for plugins and updates. |
-
-Setup and Portable include .NET. All editions need [Microsoft Edge WebView2](https://developer.microsoft.com/microsoft-edge/webview2/). The EXE files have no Authenticode signature. Check the SHA-256 sums in the release before running them.
+> [!NOTE]
+> Only Beta has published builds. Stable is the default update channel. If beta.1 shows a 404 when you check for updates, open **Settings**, select **Beta** under **Updates**, click **Apply**, then **Check**. You can also stay on Stable and wait for its first release. The [beta.2 changes](CHANGELOG.md) on `main` haven't shipped yet.
 
 ## First run
 
-1. Close any other driver controlling the same tablet. Connect the tablet and launch **Tabbi.exe** as a normal user. Output starts paused on a clean installation.
-2. Select your tablet, monitor and profile. Check the active area, pen tip and buttons. Enable output, apply the changes and test the corners of the screen.
-3. Close the window to keep Tabbi in the tray. Use the tray icon to pause output, switch profiles or exit. Starting with Windows is optional.
+1. Quit any other driver controlling this tablet, including its tray app. Connect the tablet over USB and run `Tabbi.exe` as your regular Windows user.
+2. Wait for the setup wizard to show the model. Try **Scan again** if needed. If you have more than one tablet, check the device selected in Overview.
+3. Pick a profile and screen. Desktop is a good starting point. Leave input off for now and click **Finish**.
+4. Open **Mapping**. Start with the entire tablet. Check what the tip does under **Pen & buttons**.
+5. In **Overview**, turn on **Enable pen input**. Click **Apply** or press `Ctrl+S`. Hover over the tablet and check that you can reach each corner of the intended screen.
+6. In **Profiles**, click **Duplicate**. Name the copy and apply the change. You can now experiment and still go back to your first setup.
 
-Installed settings live in `%LOCALAPPDATA%\Tabbi`. Portable keeps them in `data` beside `portable.flag`. Back up that folder before moving or replacing files. In Settings → Updates you can choose Stable or Beta, review the download and confirm installation.
+Close the window to keep the driver running. Right-click its icon near the Windows clock to pause input, change profiles or exit Tabbi completely.
+
+![Overview with no tablet connected. The driver is running and the pen input switch beside Output mode is off](docs/images/home-en.png)
+
+*Driver running tells you that the background process is up. Check the tablet name and the input switch separately.*
+
+## Where to start
+
+### Playing osu!
+
+The `osu! / Competitive Mode` profile starts in Absolute mode with no filters. Pick the monitor the game uses. If you keep overshooting, try making the tablet area a little wider. [Compare two sizes without losing your settings](docs/guide/HOWTO.md#osu).
+
+With output on, Competitive mode refreshes the preview less often. The driver still processes every pen movement. Turning it on in your own profile keeps the filters you chose. Its effect on pen-to-screen latency hasn't been measured on hardware.
+
+### Drawing
+
+Choose Draw and select Windows Ink in your editor. If a light stroke looks too heavy, lower the first point you can move on the [pressure curve](docs/GUIDE.md#pen). If marks appear before you intended to draw, check the activation threshold. You can assign a frequently used key to a pen button.
+
+### Working across screens
+
+Map the pen to one screen to keep the cursor on your canvas. Pick **All** to cover the desktop. Relative mode works more like a mouse. You can lift the pen, move your hand back and continue from the current cursor position.
+
+<details>
+<summary>See how two displays fit into one mapping</summary>
+
+![The purple screen rectangle spans two displays with different heights in the Mapping editor](docs/images/area-en.png)
+
+The rectangle includes a gap below the smaller display. Select a single screen if you want to use all your tablet space on that monitor. Both screenshots show Tabbi with a two-display test layout and no connected tablet.
+
+</details>
+
+### Fine-tuning input
+
+Use the [filter reference](docs/guide/FILTERS.md) to choose between smoothing and a small movement threshold. Compare the original and filtered paths in the [input analyzer](docs/GUIDE.md#diagnose). Report frequency tells you how often data arrives. Processing time describes the work Tabbi does per report. Neither measures CPU load or how long a stroke takes to appear. See [measurements and test conditions](docs/PERFORMANCE.md).
+
+The [HID editor](docs/DEVICES.md) lets you try a read-only tablet definition. The [command line](docs/CLI.md) can check a settings file before you import it or show the driver's status. In Settings you can choose a theme and one of ten interface languages.
 
 ## Moving from OpenTabletDriver
 
-Import a copy of your OTD settings and check the mapping before enabling output. Open **Filters → OTD · .NET 10 → Plugins** to find original DLLs. Only trust packages whose author and behavior you know. They run in a separate process with your Windows permissions. Smoothing may reduce visible jitter at the cost of extra delay. An OTD catalog entry does not imply approval by osu!.
+Tabbi is an independent project. Its Rust driver reads pen reports and maps them to your screen. It uses tablet definitions from [OpenTabletDriver](https://github.com/OpenTabletDriver/OpenTabletDriver) and can run original OTD plugin DLLs in a separate .NET process.
 
-**What we tested.** Tabbi includes 361 tablet definitions. We loaded 62 plugin versions against OTD 0.6.8.1. On 45 versions, specific functions were exercised in memory. The other 17 have only installation and loading tests. Windows 11 and physical tablet operation still need verification. See [known limits](FEATURE_PARITY.md) and [input behavior](docs/INPUT.md).
+Make a copy of OTD's `settings.json`. In **Profiles**, export your current Tabbi settings and import the copy. Read the preview before confirming. Import replaces your profile list and pauses input. Check your mapping and bindings before turning it back on. [What carries over](docs/guide/HOWTO.md#otd).
 
-Tabbi is independent of the OpenTabletDriver team. The driver, interface and service use [LGPL-3.0-only](LICENSE). [Credits](NOTICE.md) · [Third-party licenses](THIRD_PARTY_NOTICES.md) · [Security](SECURITY.md) · [Report a bug](https://github.com/xsytys/Tabbi/issues)
+Install original extensions separately in **Filters**, under **OTD · .NET 10**. See [installing and configuring DLLs](docs/guide/PLUGINS.md).
 
-The full source, guides and upstream code are included in `Tabbi-source.zip`.
+> [!WARNING]
+> A DLL runs with the permissions of your Windows account. Approve only code you trust. Listing in the OTD catalog doesn't mean osu! has approved an extension for play.
 
-## Updates and removal
+Tabbi includes 361 tablet definitions, including models from Wacom, Huion and XP-Pen. Revisions sold under one name can send different reports. For beta.2, software tests compared 682 parser cases with OTD 0.6.8.1. Of 62 plugin versions loaded, 45 had individual functions exercised. The other 17 have installation and load checks only. [Plugin results](PLUGIN_COMPATIBILITY.md) · [Known limitations](FEATURE_PARITY.md).
 
-Choose **Beta** in Settings and save to receive previews. **Stable** is the default. Until the first stable release, that channel has no update file. Review the release notes, download the Tabbi package, pause output and confirm installation. See [updates and recovery](docs/UPDATING.md).
-
-Back up your profiles and exit from the tray. To remove Setup, open **Settings → Apps** in Windows and uninstall Tabbi. For Portable, first disable any startup entry in Tabbi, save the `data` directory elsewhere and remove the extracted folder.
+Testing used Windows 10 without a physical tablet. Windows 11 and physical device checks are still pending. [Help test your model](docs/guide/HOWTO.md#report).
 
 ## FAQ
 
-**My model is listed. Why doesn’t the cursor move?** Check that output is enabled, changes are applied and the intended display is selected. Compare your particular tablet revision with the [compatibility notes](COMPATIBILITY.md).
+**Tabbi recognizes the tablet. Why won't the cursor move?** Check the input switch in Overview and apply your changes. Look at pressure under Pen & buttons. If it responds, check the active profile and display. [More checks](docs/guide/TROUBLESHOOTING.md#cursor).
 
-**Can I keep my own filters when switching to Competitive?** Yes. The preview refreshes less often. Try the same movement with and without smoothing to decide whether you prefer the trade-off.
+**Where are my settings?** Setup uses `%LOCALAPPDATA%\Tabbi`. Portable uses `data` beside `portable.flag`. Exit Tabbi before backing up the folder. To move profiles to another PC, export JSON.
 
-## Inside Tabbi
+**How do I undo an experiment?** Use Discard for unsaved edits. After saving, open Saved revisions. To go back to a previous app version, see [update recovery](docs/UPDATING.md).
 
-The Rust driver reads HID reports and sends mapped pen input to Windows. The WebView2 interface edits profiles. A separate .NET process runs original OTD extensions and handles maintenance. [Architecture](ARCHITECTURE.md) · [Benchmarks](docs/PERFORMANCE.md) · [Roadmap](ROADMAP.md)
+**How do I remove Tabbi?** Turn off Run at sign-in if you enabled it, then exit from the tray. Uninstall Setup through Apps in Windows Settings. For Portable, back up your data elsewhere before removing the extracted folder.
 
-[Contribute](CONTRIBUTING.md) · [Get help](SUPPORT.md) · [Credits and provenance](CREDITS.md) · [Community guidelines](CODE_OF_CONDUCT.md)
+## Contributing
+
+When [reporting a bug](https://github.com/xsytys/Tabbi/issues), include your model, the Tabbi version and the steps that reproduce it. Check [what exported files contain](PRIVACY.md) before sharing them. Report [security issues privately](SECURITY.md).
+
+[Build instructions](CONTRIBUTING.md) · [Architecture](ARCHITECTURE.md) · [Input behavior](docs/INPUT.md) · [Roadmap](ROADMAP.md) · [Support](SUPPORT.md) · [Community guidelines](CODE_OF_CONDUCT.md)
+
+Thanks to the OTD contributors for the tablet definitions and plugin library. The source and guides ship in `Tabbi-source.zip`. [LGPL-3.0-only](LICENSE) · [Credits](CREDITS.md) · [Provenance](NOTICE.md) · [Third-party licenses](THIRD_PARTY_NOTICES.md)
+
+[Interface map](docs/UI.md) · [Earlier package sizes](docs/SIZE_AUDIT.md)
+
+[![Windows build status](https://github.com/xsytys/Tabbi/actions/workflows/windows.yml/badge.svg)](https://github.com/xsytys/Tabbi/actions/workflows/windows.yml)

@@ -1,10 +1,17 @@
 # Updating Tabbi
 
+[Settings](GUIDE.md#preferences) · [If a check fails](guide/TROUBLESHOOTING.md#updates) · [Русский](UPDATES.md)
+
+> [!NOTE]
+> On [beta.1](https://github.com/xsytys/Tabbi/releases/tag/v1.0.1-beta.1), Stable can return 404 until the first stable release. For previews choose Settings → Updates → Beta, click Apply, then Check. The beta.2 changes described here are still in source.
+
 Open **Settings → Updates**. With automatic checks enabled, a release build checks at startup and daily. Starting with beta.2 these requests wait until setup is saved. Only successful checks for the same repository, channel and installed version are reused for up to 24 hours. Manual checks bypass this cache and respect server rate limits. The default is **Stable**. Select **Beta** to see previews, save and use **Check**. There are no Nightly builds. The project publishes three numeric fields with an optional `-beta.N` suffix. The updater compares numeric fields, orders beta numbers numerically and ranks a final release above its betas. Other tag formats are rejected.
 
 **Update** on the notice starts a download. **Later** hides the notice for this session. **Skip this version** suppresses that channel’s notice for that version. A manual check still lists it. Turn off notifications to keep checking quietly. Release history shows up to eight recent checks with distinct versions.
 
 For a full upgrade choose **Tabbi**. Save edits and pause output before confirming installation. The regular and Net10 editions have separate signed manifests. Setup and the standard Portable edition use the same application files. The updater leaves the Portable marker, shortcuts, profiles and startup choice in place. It runs with your account’s permissions.
+
+Only install a component separately if Tabbi offers it for your version. The Rust driver and plugin host use separate packages and restart Tabbi. The HID pack covers eligible definitions without initialization commands. Other definitions ship with the application. Updating plugin metadata leaves DLL installation and trust to you.
 
 In beta.2 language and filter packs refresh in the current window. Reopen the OTD plugin manager to see a new plugin catalog. Restart Tabbi to load a new tablet database.
 
