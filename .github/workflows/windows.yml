@@ -48,7 +48,7 @@ jobs:
           if($env:GITHUB_REF_TYPE -eq 'tag' -and "v$v" -cne $env:GITHUB_REF_NAME){throw 'Tag does not match tested source'}
           "TABBI_VERSION=$v" >> $env:GITHUB_ENV
       - run: cargo fmt --all --check
-      - uses: taiki-e/install-action@f3a5dec8ce3745cc672898b7480dc5425573cb87
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd
         with:
           tool: cargo-audit@0.23.0,cargo-deny@0.22.3
       - run: cargo audit
